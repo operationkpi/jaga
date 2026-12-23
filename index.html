@@ -412,7 +412,7 @@ async function openTok(t){
     $("fic").textContent=short(r.mesin.nama);$("fnm").textContent=r.mesin.nama;
     $("fps").textContent=r.mesin.cabang+" · "+(r.mesin.jenis||"Mesin")+" · batas maks "+(r.mesin.maks==null?"-":fmtT(r.mesin.maks)+" °C")+" · jam "+r.now.jam;
     $("pcab").value=r.mesin.cabang;
-    setSign("-");$("suhu").value="";$("ket").value="";renderQk();
+    setSign(r.mesin.maks!=null&&r.mesin.maks>0?"+":"-");$("suhu").value="";$("ket").value="";renderQk();
     const lb=$("lastbox"),ul=$("last");ul.replaceChildren();lb.hidden=!r.last.length;
     r.last.slice().reverse().forEach(x=>ul.append(noteLi(x)));
     setTimeout(()=>$("suhu").focus(),200);sync("Siap dicatat");loadProg();
