@@ -174,7 +174,7 @@ function init(u) {
    sama persis dengan rumus di sheet (dasar 1 Des 2026). */
 function jadwal_() {
   try {
-    const sh = ss_().getSheetByName('Jadwal Masuk');
+    const sh = ss_().getSheets().find(x => /^jadwal masuk/i.test(x.getName().trim()));
     if (!sh) return null;
     const rd = (r1, r2) => {
       const nm = sh.getRange('B' + r1 + ':B' + r2).getDisplayValues(), po = sh.getRange('AI' + r1 + ':AI' + r2).getValues(), out = [];
