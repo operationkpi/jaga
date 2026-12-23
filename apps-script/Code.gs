@@ -328,7 +328,7 @@ function renderBlock_(cabang, tgl) {
   const row = (v, b, c, w, st) => { vals.push(v); bg.push(b); fc.push(c); fw.push(w); fs.push(st); };
   const fill = (x) => Array(W).fill(x);
   row(['REPORT SUHU · ' + cabang.toUpperCase()].concat(Array(W - 1).fill('')), fill('#e0483b'), fill('#ffffff'), fill('bold'), fill('normal'));
-  row(['TANGGAL', dTxt + '  s/d  ' + nTxt + '   (jam 00:00 s/d 08:00 = ' + nTxt + ')'].concat(Array(n - 1).fill(''), ['', 'Jaga.in · jam 15:00 s/d 08:00 · isi 1x per jam (60 menit)']),
+  row(['TANGGAL', dTxt + '  s/d  ' + nTxt].concat(Array(n - 1).fill(''), ['', 'Jaga.in · jam 15:00 s/d 08:00 · isi 1x per jam (60 menit)']),
     fill('#fff8e1').map((x, i) => i > n ? '#ffffff' : x), fill('#202124').map((x, i) => i === W - 1 ? '#80868b' : x), fill('bold').map((x, i) => i === W - 1 ? 'normal' : x), fill('normal'));
   row(['WAKTU', 'PENYIMPANAN'].concat(Array(n - 1).fill(''), ['PETUGAS', 'KETERANGAN']), fill('#f4a7a0'), fill('#202124'), fill('bold'), fill('normal'));
   row([''].concat(ms.map(m => m.nama), ['', '']), fill('#f4a7a0').map((x, i) => i >= 1 && i <= n ? '#f8cbc6' : x), fill('#202124'), fill('bold'), fill('normal'));
