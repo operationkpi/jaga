@@ -40,6 +40,23 @@ nav.pills a:hover{color:var(--ink)}
 .side svg{width:18px;height:18px}
 @media(max-width:820px){.shell{grid-template-columns:minmax(0,1fr)}.side{display:none}}
 .view{display:none}.view.on{display:block}
+.duty{background:var(--dark);color:#fff;border-radius:22px;padding:16px 18px;margin-bottom:14px}
+.duty .dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.duty .dh b{font-size:17px}.duty .dh small{color:#9ba4ae;font-size:12px}
+.duty .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;margin-top:6px}
+.duty .cb{font-size:12px;font-weight:800;color:#e6ee3a;letter-spacing:.04em;text-transform:uppercase;margin-top:10px}
+.duty .p{display:flex;align-items:center;gap:10px;margin-top:8px}.duty .p .n{font-weight:800}.duty .p .s{font-size:12px;color:#9ba4ae}
+.duty .p.dim{opacity:.6}.duty .lib{font-size:12px;color:#9ba4ae;margin-top:8px}
+.avt{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#2c7a91,#1f9a62);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.avt.lg{width:50px;height:50px;font-size:17px}
+.dchip{display:inline-block;margin-top:2px;font-size:11px;font-weight:800;padding:2px 9px;border-radius:99px;background:#dff3e8;color:#16794a}
+.dchip.up{background:#3a2e14;color:#e8b85a}
+table.j{border-collapse:separate;border-spacing:0;font-size:12px;width:100%}
+table.j th,table.j td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center;padding:4px 2px;min-width:26px;height:28px}
+table.j thead th{background:var(--dark);color:#fff;font-size:11px}table.j thead th small{display:block;font-size:9px;font-weight:500;color:#9ba4ae}table.j thead th.sun small{color:#ff8a80}
+table.j .h{position:sticky;left:0;background:var(--card);text-align:left;padding:4px 8px;font-weight:800;min-width:120px;z-index:1}table.j thead .h{background:var(--dark)}
+table.j td.P,table.j td.S{background:light-dark(#d7f0df,#183526);color:var(--ok);font-weight:800}table.j td.M{background:light-dark(#d6e4fb,#1b2a45);color:light-dark(#1a4fa0,#8fb6ff);font-weight:800}
+table.j td.L{background:light-dark(#f8c9c4,#3d1f1c)}table.j th.td,table.j td.td{box-shadow:inset 0 0 0 2px var(--org)}table.j thead th.td{background:var(--org)}table.j thead th.td small{color:#fff}
+.jtoday{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:12px}.jtoday div{background:var(--sunk);border-radius:14px;padding:10px 12px;font-size:13px}.jtoday b{display:block;font-size:15px}
 .view.on>*{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
 .view.on>*:nth-child(2){animation-delay:.05s}.view.on>*:nth-child(3){animation-delay:.1s}.view.on>*:nth-child(4){animation-delay:.15s}.view.on>*:nth-child(5){animation-delay:.2s}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -212,7 +229,7 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
 <div class="top"><div class="in">
   <div class="brand hb"><img src="logo.svg" alt=""><span><span class="hn">Jaga<b>.in</b></span><small>Security · PT KPI</small></span></div>
   <nav class="pills" id="nav" aria-label="Menu">
-    <a href="#scan">Scan</a><a href="#laporan">Laporan suhu</a><a href="#ringkasan">Ringkasan</a><a href="#qr" id="navqr" hidden>Titik QR</a>
+    <a href="#scan">Scan</a><a href="#laporan">Laporan suhu</a><a href="#ringkasan">Ringkasan</a><a href="#jadwal">Jadwal</a><a href="#qr" id="navqr" hidden>Titik QR</a>
   </nav>
   <span id="sync">Menyambung...</span><span id="who" class="sub" style="font-size:12px"></span><button type="button" class="btn ghost sm" id="signout">Keluar</button>
 </div></div>
@@ -229,6 +246,7 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
   <a href="#scan" title="Scan" aria-label="Scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg></a>
   <a href="#laporan" title="Laporan suhu" aria-label="Laporan suhu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg></a>
   <a href="#ringkasan" title="Ringkasan" aria-label="Ringkasan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></a>
+  <a href="#jadwal" title="Jadwal" aria-label="Jadwal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></a>
   <a href="#qr" id="sideqr" hidden title="Titik QR" aria-label="Titik QR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></a>
   <a id="sheetlink" hidden href="#" target="_blank" rel="noopener" title="Buka Google Sheet" aria-label="Buka Google Sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></a>
 </aside>
@@ -240,6 +258,7 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
   <div class="head"><h1 id="hi">Patroli</h1><div class="stats" id="nowstat"></div></div>
   <div class="fwrap">
   <div>
+    <div class="duty" id="duty" hidden></div>
     <div class="scanhero" id="hero">
       <img src="logo.svg" alt="" width="64" height="64">
       <h2>Scan QR di mesin</h2>
@@ -301,6 +320,13 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
   </div>
 </section>
 
+<section class="view" id="v-jadwal">
+  <div class="head"><h1 id="jtitle">Jadwal piket</h1><div style="display:flex;gap:6px"><button type="button" class="chipb" id="jprev">‹ Sebelumnya</button><button type="button" class="chipb" id="jnow">Bulan ini</button><button type="button" class="chipb" id="jnext">Berikutnya ›</button></div></div>
+  <div class="jtoday" id="jtoday"></div>
+  <div id="jbody"></div>
+  <p class="sub" style="font-size:12px">Kolom oranye = hari ini. Jadwal dibaca dari tab Jadwal Masuk di sheet; ubah nama atau POLA di sheet.</p>
+</section>
+
 <section class="view" id="v-qr">
   <div class="head"><h1>Titik QR</h1><div class="stats noprint"><div class="chips" id="qcab"></div><button type="button" class="btn" id="qprint">Cetak label</button></div></div>
   <p class="sub noprint" style="margin-top:-6px">Tempel satu label di setiap mesin. QR berisi kode rahasia, jadi suhu hanya bisa dicatat setelah scan di tempat. Kalau label hilang atau bocor, buat QR baru (label lama langsung tidak berlaku).</p>
@@ -315,7 +341,7 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="wa.js?v=4"></script>
 <script>
-const VIEWS=["scan","laporan","ringkasan","qr"];
+const VIEWS=["scan","laporan","ringkasan","jadwal","qr"];
 const $=id=>document.getElementById(id);
 const S={me:null,mesin:[],now:null,patrol:[],loaded:false,tok:"",cur:null,mine:{},lcab:"",lday:"",rep:null,scab:"",sum:null,qr:null,qcab:""};
 let busy=false;
@@ -371,24 +397,87 @@ function passed(tgl,h){if(!S.now)return false;if(tgl<S.now.tgl)return true;if(tg
   const ord=x=>(Number(x.slice(0,2))-9+24)%24;return ord(h)<ord(S.now.jam);}
 function chips(box,list,cur,on){box.replaceChildren();list.forEach(v=>{const b=el("button","chipb",v);b.type="button";b.setAttribute("aria-pressed",String(v===cur));b.addEventListener("click",()=>on(v));box.append(b);});}
 
+/* ---------- jadwal piket (rumus sama dengan tab Jadwal Masuk) ---------- */
+const HR=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const SH={P:["Pagi",8,20],M:["Malam",20,32],S:["Sore",16,24],M2:["Malam",24,32]};
+function nice(n){return String(n).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());}
+function ini(n){const w=String(n).trim().split(/\s+/);return ((w[0]||"?")[0]+(w[1]?w[1][0]:(w[0]||"?")[1]||"")).toUpperCase();}
+function dnum(iso){const [y,m,d]=iso.split("-").map(Number);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(2026,11,1))/864e5);}
+function dow(iso){const [y,m,d]=iso.split("-").map(Number);return new Date(Date.UTC(y,m-1,d)).getUTCDay();}
+function mod(a,b){return ((a%b)+b)%b;}
+function jstaff(cab){return (S.jad&&S.jad[cab])||[];}
+function jcode(cab,i,iso){const st=jstaff(cab),p=st[i].pola||0,k=dnum(iso);
+  if(cab==="Lhokseumawe"){const n=st.length;
+    if(n>=3){const pt=n===3?"PPMMLL":"PPLLMMLL";const c=pt[mod(k+2*p,pt.length)];return c==="L"?"":c;}
+    if(dow(iso)===0)return "";return "SM"[mod(Math.floor((k-6)/7)+p,2)];}
+  const c="PPLLMMLL"[mod(k+p,8)];return c==="L"?"":c;}
+function jshift(cab,c){if(cab==="Lhokseumawe"&&jstaff(cab).length<3)return c==="S"?SH.S:c==="M"?SH.M2:null;return SH[c]||null;}
+function hhmm(h){return String(h%24).padStart(2,"0")+":00";}
+function localIso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+// hari shift: sebelum 08:00 masih ikut shift tanggal kemarin
+function dutyDay(){const n=new Date();return n.getHours()<8?addDays(localIso(n),-1):localIso(n);}
+function dutyList(cab,iso){const now=new Date(),base=new Date(iso+"T00:00:00"),out=[],off=[];
+  jstaff(cab).forEach((s,i)=>{const c=jcode(cab,i,iso),sh=jshift(cab,c);
+    if(!sh){off.push(nice(s.nama));return;}
+    const a=new Date(base.getTime()+sh[1]*36e5),b=new Date(base.getTime()+sh[2]*36e5);
+    out.push({nama:nice(s.nama),c:c,lbl:sh[0]+" "+hhmm(sh[1])+" - "+hhmm(sh[2]),a:a,b:b,on:now>=a&&now<b,up:now<a,mins:Math.round((a-now)/6e4)});});
+  out.sort((x,y)=>x.a-y.a);return {list:out,off:off};}
+function dutyName(cab){if(!jstaff(cab).length)return "";const iso=dutyDay(),d=dutyList(cab,iso);
+  let x=d.list.find(v=>v.on);if(!x)x=d.list.find(v=>v.up);if(!x)x=d.list[d.list.length-1];return x?x.nama:"";}
+function renderDuty(){const box=$("duty");if(!S.jad){box.hidden=true;return;}
+  const iso=dutyDay(),now=new Date();box.replaceChildren();box.hidden=false;
+  const h=el("div","dh");h.append(el("b",null,"Bertugas hari ini"),el("small",null,HR[dow(iso)]+", "+niceIso(iso)+" · "+now.toTimeString().slice(0,5)));box.append(h);
+  const cols=el("div","cols");
+  ["Banda Aceh","Lhokseumawe"].filter(c=>jstaff(c).length).forEach(cab=>{const col=el("div"),d=dutyList(cab,iso);col.append(el("div","cb","Cabang "+cab));
+    const lead=d.list.find(v=>v.on)||d.list.find(v=>v.up);
+    d.list.forEach(v=>{const p=el("div","p"+(v===lead?"":" dim")),a=el("span","avt"+(v===lead?" lg":""),ini(v.nama)),t=el("div");t.append(el("div","n",v.nama));
+      if(v.on)t.append(el("span","dchip","Sedang jaga · "+v.lbl));
+      else if(v.up&&v===lead)t.append(el("span","dchip up",v.lbl+(v.mins<=120?" · mulai "+v.mins+" menit lagi":"")));
+      else t.append(el("div","s",v.lbl+(v.up?"":" · selesai")));
+      p.append(a,t);col.append(p);});
+    if(!d.list.length)col.append(el("div","lib",cab==="Lhokseumawe"&&dow(iso)===0?"Minggu libur.":"Tidak ada jadwal."));
+    else if(d.off.length)col.append(el("div","lib","Libur: "+d.off.join(", ")));
+    cols.append(col);});
+  box.append(cols);}
+function renderJadwal(){
+  if(!S.jad){$("jbody").replaceChildren(el("p","sub","Jadwal belum bisa dibaca dari sheet."));return;}
+  const t0=new Date();if(!S.jm)S.jm=[t0.getFullYear(),t0.getMonth()];const [Y,M]=S.jm,today=localIso(t0);
+  const BF=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+  $("jtitle").textContent="Jadwal piket · "+BF[M]+" "+Y;
+  const tb=$("jtoday");tb.replaceChildren();const di=dutyDay();
+  ["Banda Aceh","Lhokseumawe"].filter(c=>jstaff(c).length).forEach(cab=>{const d=dutyList(cab,di),b=el("div");b.append(document.createTextNode("Hari ini · "+cab));
+    b.append(el("b",null,d.list.map(v=>v.lbl.split(" ")[0]+": "+v.nama).join(" · ")||"Libur"));if(d.off.length&&d.list.length)b.append(document.createTextNode("Libur: "+d.off.join(", ")));tb.append(b);});
+  const days=[],nd=new Date(Y,M+1,0).getDate();for(let d=1;d<=nd;d++)days.push(Y+"-"+String(M+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"));
+  const body=$("jbody");body.replaceChildren();
+  ["Banda Aceh","Lhokseumawe"].filter(c=>jstaff(c).length).forEach(cab=>{const st=jstaff(cab),pn=el("div","panel");pn.style.marginBottom="12px";
+    const lsm2=cab==="Lhokseumawe"&&st.length<3;
+    const ph=el("div","ph");ph.append(el("h2",null,cab),el("span","sub",lsm2?"S Sore 16:00-00:00 · M Malam 00:00-08:00 · Minggu libur":"P Pagi 08:00-20:00 · M Malam 20:00-08:00"));pn.append(ph);
+    const w=el("div","tw");w.style.overflowX="auto";const t=el("table","j"),th=el("thead"),hr=el("tr");hr.append(el("th","h","Nama"));
+    days.forEach(iso=>{const c=el("th",(dow(iso)===0?"sun ":"")+(iso===today?"td":""),String(+iso.slice(8)));c.append(el("small",null,HR[dow(iso)].slice(0,3)));hr.append(c);});th.append(hr);t.append(th);
+    const tbd=el("tbody");st.forEach((s,i)=>{const r=el("tr"),n=el("td","h");n.append(el("span","avt",ini(s.nama)));n.firstChild.style.cssText="width:22px;height:22px;font-size:9px;display:inline-grid;margin-right:6px;vertical-align:-6px";n.append(document.createTextNode(nice(s.nama)));r.append(n);
+      days.forEach(iso=>{const c=jcode(cab,i,iso);r.append(el("td",(c||"L")+(iso===today?" td":""),c));});tbd.append(r);});
+    t.append(tbd);w.append(t);pn.append(w);body.append(pn);});
+}
+
 /* ---------- routing ---------- */
 function route(){
   let v=location.hash.slice(1);if(!VIEWS.includes(v))v="scan";
   if(v==="qr"&&S.me&&S.me.peran!=="Admin")v="scan";
   VIEWS.forEach(x=>$("v-"+x).classList.toggle("on",x===v));
   document.querySelectorAll("nav.pills a,.side a[href^='#']").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
-  if(S.loaded){if(v==="laporan")loadReport();if(v==="ringkasan")loadSummary();if(v==="qr"&&!S.qr)loadQr();if(v==="scan")loadProg();}
+  if(S.loaded){if(v==="laporan")loadReport();if(v==="ringkasan")loadSummary();if(v==="qr"&&!S.qr)loadQr();if(v==="scan")loadProg();if(v==="jadwal")renderJadwal();}
   window.scrollTo(0,0);
 }
 
 /* ---------- load ---------- */
 async function loadAll(){
   if(busy)return;busy=true;sync("Memuat data...");
-  try{const d=await call("init");S.me=d.me;S.mesin=d.mesin;S.now=d.now;S.patrol=d.patrol;S.loaded=true;$("gate").hidden=true;
+  try{const d=await call("init");S.me=d.me;S.mesin=d.mesin;S.now=d.now;S.patrol=d.patrol;S.jad=d.jadwal||null;S.loaded=true;$("gate").hidden=true;
     const adm=S.me.peran==="Admin";$("navqr").hidden=!adm;$("sideqr").hidden=!adm;
     if(d.sheetUrl){$("sheetlink").href=d.sheetUrl;$("sheetlink").hidden=false;}
     $("who").textContent=(S.me.nama||S.me.email)+" · "+S.me.peran;
     if(!$("petugas").value)$("petugas").value=localStorage.getItem("jagaNama")||S.me.nama||"";
+    renderDuty();if(!S.dutyT)S.dutyT=setInterval(renderDuty,60000);
     const pc=$("pcab");pc.replaceChildren();cabs().forEach(c=>{const o=el("option",null,c);o.value=c;pc.append(o);});pc.value=myCab();
     S.lcab=S.lcab||myCab();S.scab=S.scab||"Semua";S.qcab=S.qcab||"Semua";if(!S.lday){S.lday=S.now.tgl;$("lday").value=S.lday;}
     sync("Tersinkron "+new Date().toTimeString().slice(0,5));
@@ -412,6 +501,7 @@ async function openTok(t){
     $("fic").textContent=short(r.mesin.nama);$("fnm").textContent=r.mesin.nama;
     $("fps").textContent=r.mesin.cabang+" · "+(r.mesin.jenis||"Mesin")+" · batas maks "+(r.mesin.maks==null?"-":fmtT(r.mesin.maks)+" °C")+" · jam "+r.now.jam;
     $("pcab").value=r.mesin.cabang;
+    const dn=dutyName(r.mesin.cabang);if(dn)$("petugas").value=dn;
     setSign(r.mesin.maks!=null&&r.mesin.maks>0?"+":"-");$("suhu").value="";$("ket").value="";renderQk();
     const lb=$("lastbox"),ul=$("last");ul.replaceChildren();lb.hidden=!r.last.length;
     r.last.slice().reverse().forEach(x=>ul.append(noteLi(x)));
@@ -602,6 +692,9 @@ $("lwa").addEventListener("click",()=>{if(S.rep)window.open("https://wa.me/?text
 $("lwaimg").addEventListener("click",sendImg);
 $("rf").addEventListener("submit",saveReview);$("sdays").addEventListener("change",loadSummary);
 window.addEventListener("hashchange",route);
+$("jprev").addEventListener("click",()=>{const [y,m]=S.jm;S.jm=m?[y,m-1]:[y-1,11];renderJadwal();});
+$("jnext").addEventListener("click",()=>{const [y,m]=S.jm;S.jm=m<11?[y,m+1]:[y+1,0];renderJadwal();});
+$("jnow").addEventListener("click",()=>{S.jm=null;renderJadwal();});
 route();
 $("signout").addEventListener("click",signOut);
 try{const t=localStorage.getItem("opTok");if(t)setTok(t);}catch(e){}

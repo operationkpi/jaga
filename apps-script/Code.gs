@@ -167,7 +167,22 @@ function nowSlot_() { return slot_(new Date()); }
 /* ------------------------------------------------------------------ API */
 function init(u) {
   const ms = machines_(false).filter(m => m.aktif);
-  return { me: u, mesin: ms, now: nowSlot_(), patrol: PATROL_HOURS, sheetUrl: u.peran === 'Security' ? '' : ss_().getUrl() };
+  return { me: u, mesin: ms, now: nowSlot_(), patrol: PATROL_HOURS, jadwal: jadwal_(), sheetUrl: u.peran === 'Security' ? '' : ss_().getUrl() };
+}
+
+/* Jadwal piket: nama + POLA dari tab "Jadwal Masuk". Pola hari dihitung di web,
+   sama persis dengan rumus di sheet (dasar 1 Des 2026). */
+function jadwal_() {
+  try {
+    const sh = ss_().getSheetByName('Jadwal Masuk');
+    if (!sh) return null;
+    const rd = (r1, r2) => {
+      const nm = sh.getRange('B' + r1 + ':B' + r2).getDisplayValues(), po = sh.getRange('AI' + r1 + ':AI' + r2).getValues(), out = [];
+      nm.forEach((x, i) => { const n = String(x[0]).trim(); if (n) out.push({ nama: n, pola: Number(po[i][0]) || 0 }); });
+      return out;
+    };
+    return { 'Banda Aceh': rd(5, 8), 'Lhokseumawe': rd(23, 26) };
+  } catch (e) { return null; }
 }
 
 function resolve(tok) {
