@@ -302,18 +302,20 @@ function renderBlock_(cabang, tgl) {
   let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name, 2);
-    sh.setColumnWidth(1, 80); sh.setColumnWidths(2, ms.length, 82);
+    sh.setColumnWidth(1, 96); sh.setColumnWidths(2, ms.length, 82);
     sh.setColumnWidth(ms.length + 2, 140); sh.setColumnWidth(ms.length + 3, 320);
     sh.setTabColor('#e0483b');
   }
   const n = ms.length, W = n + 3;
   const dTxt = tgl.split('-').reverse().join('/');
+  const nx = new Date(isoToDate_(tgl).getTime() + 864e5);
+  const nTxt = Utilities.formatDate(nx, TZ, 'dd/MM/yyyy'), nShort = nTxt.slice(0, 5);
   // cari blok tanggal yang sudah ada (kolom A "TANGGAL", kolom B tanggal teks)
   let r0 = 0;                                     // baris judul (1-based); baris TANGGAL = r0 + 1
   const last = sh.getLastRow();
   if (last > 0) {
     const ab = sh.getRange(1, 1, last, 2).getDisplayValues();
-    for (let i = 1; i < ab.length; i++) if (ab[i][0] === 'TANGGAL' && ab[i][1] === dTxt) { r0 = i; break; }
+    for (let i = 1; i < ab.length; i++) if (ab[i][0] === 'TANGGAL' && String(ab[i][1]).slice(0, 10) === dTxt) { r0 = i; break; }
   }
   if (!r0) r0 = last > 0 ? last + 2 : 1;
   const logs = logRows_(tgl, tgl, cabang);
@@ -326,13 +328,13 @@ function renderBlock_(cabang, tgl) {
   const row = (v, b, c, w, st) => { vals.push(v); bg.push(b); fc.push(c); fw.push(w); fs.push(st); };
   const fill = (x) => Array(W).fill(x);
   row(['REPORT SUHU · ' + cabang.toUpperCase()].concat(Array(W - 1).fill('')), fill('#e0483b'), fill('#ffffff'), fill('bold'), fill('normal'));
-  row(['TANGGAL', dTxt].concat(Array(n - 1).fill(''), ['', 'Jaga.in · jam 15:00 s/d 08:00 · isi 1x per jam (60 menit)']),
+  row(['TANGGAL', dTxt + '  s/d  ' + nTxt + '   (jam 00:00 s/d 08:00 = ' + nTxt + ')'].concat(Array(n - 1).fill(''), ['', 'Jaga.in · jam 15:00 s/d 08:00 · isi 1x per jam (60 menit)']),
     fill('#fff8e1').map((x, i) => i > n ? '#ffffff' : x), fill('#202124').map((x, i) => i === W - 1 ? '#80868b' : x), fill('bold').map((x, i) => i === W - 1 ? 'normal' : x), fill('normal'));
   row(['WAKTU', 'PENYIMPANAN'].concat(Array(n - 1).fill(''), ['PETUGAS', 'KETERANGAN']), fill('#f4a7a0'), fill('#202124'), fill('bold'), fill('normal'));
   row([''].concat(ms.map(m => m.nama), ['', '']), fill('#f4a7a0').map((x, i) => i >= 1 && i <= n ? '#f8cbc6' : x), fill('#202124'), fill('bold'), fill('normal'));
   PATROL_HOURS.forEach(h => {
     const jam = hourLabel_(h), done = hourPassed_(tgl, h);
-    const v = [jam], b = ['#fce8e6'], c = ['#202124'], w = ['bold'], st = ['normal'];
+    const v = [h < SHIFT_START ? nShort + ' ' + jam : jam], b = [h < SHIFT_START ? '#f9d6d2' : '#fce8e6'], c = ['#202124'], w = ['bold'], st = ['normal'];
     const pet = [], ket = [];
     ms.forEach(m => {
       const a = logs.filter(l => l.kode === m.kode && l.jam === jam), x = a[a.length - 1];
@@ -355,6 +357,7 @@ function renderBlock_(cabang, tgl) {
   if (sh.getMaxColumns() < W) sh.insertColumnsAfter(sh.getMaxColumns(), W - sh.getMaxColumns());
   const rg = sh.getRange(r0, 1, BLOCK_H, W);
   rg.breakApart();
+  if (sh.getColumnWidth(1) < 96) sh.setColumnWidth(1, 96);
   sh.getRange(r0 + 1, 2, 1, 1).setNumberFormat('@');
   sh.getRange(r0 + 4, 1, 18, 1).setNumberFormat('@');   // jam tetap teks "00:00")
   rg.setValues(vals).setBackgrounds(bg).setFontColors(fc).setFontWeights(fw).setFontStyles(fs)

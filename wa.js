@@ -8,6 +8,9 @@
   function fmt(v) { return (v > 0 ? '+' : '') + Number(v).toFixed(1).replace('.', ','); }
   function pad(s, n) { s = String(s); return s.length >= n ? s : ' '.repeat(n - s.length) + s; }
   const BL = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  function nextIso(iso) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
+  function dmy(iso) { return iso.split('-').reverse().join('/'); }
+  const early = h => +h.slice(0, 2) < 9;
   function tglNice(iso) { const p = iso.split('-'); return +p[2] + ' ' + BL[+p[1] - 1] + ' ' + p[0]; }
 
   /**
@@ -18,7 +21,7 @@
   function waReport(o) {
     const L = [];
     L.push('*REPORT SUHU · ' + o.cabang.toUpperCase() + '*');
-    L.push('Tanggal ' + tglNice(o.tgl) + ' · jam 15:00 s/d 08:00');
+    L.push('Tanggal ' + tglNice(o.tgl) + ' 15:00 s/d ' + tglNice(nextIso(o.tgl)) + ' 08:00');
     const cell = (k, h) => { const a = o.logs.filter(l => l.kode === k && l.jam === h); return a.length ? a[a.length - 1] : null; };
     const groups = [];
     o.mesin.forEach(m => { let g = groups.find(x => x.jenis === m.jenis); if (!g) groups.push(g = { jenis: m.jenis, ms: [] }); g.ms.push(m); });
@@ -27,6 +30,7 @@
       const w = Math.max(5, ...g.ms.map(m => shortName(m.nama).length)) + 1;
       L.push('', '_' + g.jenis + '_');
       const rows = ['Jam' + g.ms.map(m => pad(shortName(m.nama), w)).join('')];
+      let sep = false;
       o.hours.forEach(h => {
         const done = o.passed(h);
         const cs = g.ms.map(m => {
@@ -36,6 +40,7 @@
           return '.';
         });
         if (cs.every(c => c === '.')) return;
+        if (early(h) && !sep) { sep = true; rows.push('-- ' + dmy(nextIso(o.tgl)).slice(0, 5) + ' --'); }
         rows.push(h.slice(0, 2) + ' ' + cs.map(c => pad(c, w)).join(''));
       });
       L.push('```' + rows.join('\n') + '```');
@@ -63,7 +68,7 @@
   function drawReport(o, doc) {
     doc = doc || document;
     const ms = o.mesin, n = ms.length, S = 2;
-    const wH = 70, wC = n > 4 ? 78 : 92, wP = 118, wK = 250, rh = 26;
+    const wH = 96, wC = n > 4 ? 78 : 92, wP = 118, wK = 250, rh = 26;
     const W = wH + wC * n + wP + wK + 24, top = 92;
     const notes = [];
     const cell = (k, h) => { const a = o.logs.filter(l => l.kode === k && l.jam === h); return a.length ? a[a.length - 1] : null; };
@@ -85,7 +90,7 @@
     x.fillStyle = '#fff'; x.font = F('bold', 20); x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText('REPORT SUHU · ' + o.cabang.toUpperCase(), W / 2, 31);
     x.textAlign = 'left'; x.fillStyle = '#202124'; x.font = F('bold', 14);
-    x.fillText('TANGGAL  ' + o.tgl.split('-').reverse().join('/'), 14, 68);
+    x.fillText('TANGGAL  ' + dmy(o.tgl) + '  s/d  ' + dmy(nextIso(o.tgl)), 14, 68);
     x.font = F('', 12); x.fillStyle = '#5f6368'; x.textAlign = 'right';
     x.fillText('Jaga.in · PT KPI · jam 15:00 s/d 08:00 · isi 1x per jam', W - 14, 68);
     const box = (bx, by, bw, bh, bg, txt, font, col, align) => {
@@ -109,7 +114,7 @@
     y += rh * 2;
     rows.forEach(r => {
       cx = 12;
-      box(cx, y, wH, rh, '#fce8e6', r.h, F('bold', 13)); cx += wH;
+      box(cx, y, wH, rh, early(r.h) ? '#f9d6d2' : '#fce8e6', (early(r.h) ? dmy(nextIso(o.tgl)).slice(0, 5) + ' ' : '') + r.h, F('bold', 13)); cx += wH;
       r.cs.forEach(c => {
         if (c) {
           const bad = c.status === 'TINGGI';
@@ -132,7 +137,7 @@
     const nlog = rows.reduce((t, r) => t + r.cs.filter(Boolean).length, 0);
     x.fillText('Kepatuhan patroli ' + (exp ? Math.round(fill / exp * 100) + '% (' + fill + '/' + exp + ')' : '- (jam patroli belum mulai)') + '   ·   Catatan ' + nlog + '   ·   Tidak Isi ' + (exp - fill) + '   ·   Suhu tinggi ' + hi, 14, y);
     x.font = F('', 11); x.fillStyle = '#5f6368';
-    x.fillText('Merah = di atas batas suhu mesin. Tidak Isi = jam patroli lewat tanpa catatan. Dibuat ' + (o.dibuat || ''), 14, y + 20);
+    x.fillText('Jam 00:00 s/d 08:00 = tanggal ' + dmy(nextIso(o.tgl)) + '. Merah = di atas batas suhu mesin. Tidak Isi = jam patroli lewat tanpa catatan. Dibuat ' + (o.dibuat || ''), 14, y + 20);
     return cv;
   }
   root.JagaWA = { waReport, shortName, drawReport };

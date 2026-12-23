@@ -313,7 +313,7 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="wa.js?v=3"></script>
+<script src="wa.js?v=4"></script>
 <script>
 const VIEWS=["scan","laporan","ringkasan","qr"];
 const $=id=>document.getElementById(id);
@@ -357,6 +357,7 @@ function errText(e){return (e&&e.message)||"Terjadi kesalahan.";}
 function chip(txt,cls){return el("span","chip "+(cls||""),txt);}
 function stat(icon,big,small){const s=el("div","stat");const i=el("i",null,icon);i.setAttribute("aria-hidden","true");const d=el("div");d.append(el("b",null,big),el("small",null,small));s.append(i,d);return s;}
 const BL=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+function nextIso(iso){const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);}
 function niceIso(s){const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?(+m[3])+" "+BL[+m[2]-1]+" "+m[1]:s;}
 function addDays(iso,n){const [y,m,d]=iso.split("-").map(Number);const t=new Date(Date.UTC(y,m-1,d+n));return t.toISOString().slice(0,10);}
 function fmtT(v){return (v>0?"+":"")+Number(v).toFixed(1).replace(".",",");}
@@ -483,7 +484,7 @@ async function startCam(){
 async function loadReport(){
   if(!S.loaded)return;S.lday=$("lday").value||S.now.tgl;
   chips($("lcab"),cabs(),S.lcab,v=>{S.lcab=v;loadReport();});
-  $("ltitle").textContent="Log per jam · "+S.lcab+" · "+niceIso(S.lday);sync("Memuat laporan...");
+  $("ltitle").textContent="Log per jam · "+S.lcab+" · "+niceIso(S.lday)+" s/d "+niceIso(nextIso(S.lday));sync("Memuat laporan...");
   try{S.rep=await call("getReport",S.lday,S.lcab);S.now=S.rep.now;renderReport();sync("Tersinkron "+new Date().toTimeString().slice(0,5));}
   catch(e){$("gate").hidden=false;$("gate").textContent=errText(e);sync("Gagal memuat");}
 }
@@ -496,7 +497,7 @@ function renderReport(){
   const th=el("thead"),hr=el("tr");hr.append(el("th","h","Jam"));ms.forEach(m=>{const c=el("th",null,m.nama);c.title=m.kode;hr.append(c);});th.append(hr);
   const tb=el("tbody");
   hours24().forEach(h=>{const any=ms.some(m=>cellOf(r.logs,m.kode,h));if(!isPatrol(h)&&!any)return;
-    const tr=el("tr",isPatrol(h)?"":"np");tr.append(el("th","h",h));
+    const tr=el("tr",isPatrol(h)?"":"np");tr.append(el("th","h",(+h.slice(0,2)<9?nextIso(r.tgl).slice(8,10)+"/"+nextIso(r.tgl).slice(5,7)+" ":"")+h));
     ms.forEach(m=>{const c=cellOf(r.logs,m.kode,h),td=el("td");
       if(c){td.className=c.x.status==="TINGGI"?"bad":"ok";td.append(el("b",null,fmtT(c.x.suhu)));if(c.x.ket){const k=el("span","k","i");k.title=c.x.ket;td.append(k);}
         td.append(el("small",null,c.x.waktu.slice(11)+" · "+(c.x.petugas.split(" ")[0]||"")));td.title=c.x.petugas+", "+c.x.waktu+(c.x.ket?"\n"+c.x.ket:"")+(c.n>1?"\n"+c.n+" catatan di jam ini":"");}
@@ -528,7 +529,7 @@ function waOpts(){
     dibuat:new Date().toLocaleString("id-ID",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})};}
 function waText(){return JagaWA.waReport(waOpts());}
 function waCaption(){const o=waOpts(),st=repStats(S.rep,o.mesin);
-  return "*Report Suhu "+o.cabang+"* · "+niceIso(o.tgl)+"\nKepatuhan patroli "+(st.exp?Math.round(st.fill/st.exp*100)+"%":"- (jam patroli belum mulai)")+" · Catatan "+S.rep.logs.filter(l=>o.mesin.some(m=>m.kode===l.kode)).length+" · Tidak Isi "+st.miss+" · Suhu tinggi "+st.high.length+"\nDetail: "+o.url;}
+  return "*Report Suhu "+o.cabang+"* · "+niceIso(o.tgl)+" 15:00 s/d "+niceIso(nextIso(o.tgl))+" 08:00"+"\nKepatuhan patroli "+(st.exp?Math.round(st.fill/st.exp*100)+"%":"- (jam patroli belum mulai)")+" · Catatan "+S.rep.logs.filter(l=>o.mesin.some(m=>m.kode===l.kode)).length+" · Tidak Isi "+st.miss+" · Suhu tinggi "+st.high.length+"\nDetail: "+o.url;}
 async function sendImg(){
   if(!S.rep||!window.JagaWA)return;const btn=$("lwaimg");btn.disabled=true;
   try{const cv=JagaWA.drawReport(waOpts());const blob=await new Promise(r=>cv.toBlob(r,"image/png"));
