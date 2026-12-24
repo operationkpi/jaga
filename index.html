@@ -205,7 +205,7 @@ table.g th.h{position:sticky;left:0;background:var(--card);text-align:left;font-
 table.g thead th.h{background:var(--dark);color:#fff;z-index:2}
 table.g td.e{color:var(--mut)}table.g td.miss{background:color-mix(in srgb,var(--warnb) 70%,transparent);color:var(--warn);font-weight:700}
 table.g td.bad{background:var(--badb);color:var(--bad);font-weight:800}
-table.g td.def{background:#f5d547;color:#4a3b00;font-weight:800}table.g td.off{background:#c9ced6;color:#3b424c;font-weight:800}
+table.g td.prb{background:#e3effa;color:#1a4fa0;font-weight:800}table.g td.def{background:#f5d547;color:#4a3b00;font-weight:800}table.g td.off{background:#c9ced6;color:#3b424c;font-weight:800}
 .prog .def{background:#f5d547;color:#4a3b00}.prog .off{background:#c9ced6;color:#3b424c}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.seg button{font:inherit;font-weight:800;font-size:14px;padding:11px 4px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--pill);color:var(--pillink);border-color:var(--pill)}.seg button[data-k=Defrost][aria-pressed=true]{background:#f5d547;color:#4a3b00;border-color:#e0b800}
@@ -234,7 +234,7 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
 <div class="top"><div class="in">
   <div class="brand hb"><img src="logo.svg" alt=""><span><span class="hn">Jaga<b>.in</b></span><small>Security · PT KPI</small></span></div>
   <nav class="pills" id="nav" aria-label="Menu">
-    <a href="#scan">Scan</a><a href="#laporan">Laporan suhu</a><a href="#ringkasan">Ringkasan</a><a href="#jadwal">Jadwal</a><a href="#qr" id="navqr" hidden>Titik QR</a>
+    <a href="#scan">Scan</a><a href="#teknisi">Teknisi</a><a href="#laporan">Laporan suhu</a><a href="#ringkasan">Ringkasan</a><a href="#jadwal">Jadwal</a><a href="#qr" id="navqr" hidden>Titik QR</a>
   </nav>
   <span id="sync">Menyambung...</span><span id="who" class="sub" style="font-size:12px"></span><button type="button" class="btn ghost sm" id="signout">Keluar</button>
 </div></div>
@@ -249,6 +249,7 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
 <div class="shell" id="appmain">
 <aside class="side" aria-label="Menu samping">
   <a href="#scan" title="Scan" aria-label="Scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg></a>
+  <a href="#teknisi" title="Teknisi" aria-label="Teknisi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></a>
   <a href="#laporan" title="Laporan suhu" aria-label="Laporan suhu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg></a>
   <a href="#ringkasan" title="Ringkasan" aria-label="Ringkasan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></a>
   <a href="#jadwal" title="Jadwal" aria-label="Jadwal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></a>
@@ -302,6 +303,42 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
   </div>
 </section>
 
+<section class="view" id="v-teknisi">
+  <div class="head"><h1>Teknisi</h1><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="chips" id="tcab" style="flex:none"></div><input type="date" id="tday" aria-label="Tanggal" style="width:auto;min-height:36px"></div></div>
+  <div class="fwrap">
+  <div>
+    <div class="scanhero" id="thero">
+      <h2>Catatan teknisi</h2>
+      <p>Scan stiker QR di mesin, lalu isi suhu mesin, pressure High / Low, dan keterangan. Dicatat Pagi dan Sore.</p>
+      <button type="button" class="bigbtn" id="tscan" style="background:#7cc8f0"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>Scan QR teknisi</button>
+    </div>
+    <div class="panel" id="tform" hidden>
+      <div class="mhead"><div class="ic" id="tic" style="color:#7cc8f0">CT</div><div><div class="nm" id="tnm"></div><div class="ps" id="tps"></div></div></div>
+      <form id="tf" novalidate>
+        <label style="margin-top:14px">Sesi</label>
+        <div class="seg" id="tsesi" style="grid-template-columns:1fr 1fr"><button type="button" data-v="Pagi">Pagi</button><button type="button" data-v="Sore">Sore</button></div>
+        <label style="margin-top:12px">Status mesin</label>
+        <div class="seg" id="tstat" style="grid-template-columns:repeat(4,1fr)"><button type="button" data-v="On">On</button><button type="button" data-v="Off">Off</button><button type="button" data-v="Defrost" data-k="Defrost">Defrost</button><button type="button" data-v="Perbaikan">Perbaikan</button></div>
+        <div id="tsuhubox"><label style="margin-top:12px">Suhu mesin (°C)</label>
+        <div class="temp"><button type="button" id="tsign" data-s="-" aria-label="Ganti tanda plus atau minus">−</button>
+          <input id="tsuhu" inputmode="decimal" autocomplete="off" placeholder="18.5" aria-label="Angka suhu"><span>°C</span></div></div>
+        <div class="fg">
+          <label>Pressure High (psi)<input id="thigh" inputmode="decimal" autocomplete="off" placeholder="kosongkan jika tidak diukur"></label>
+          <label>Pressure Low (psi)<input id="tlow" inputmode="decimal" autocomplete="off" placeholder="kosongkan jika tidak diukur"></label>
+          <label class="full">Keterangan<input id="tket" placeholder="Contoh: bongkar, freon ditambah, kipas bunyi"></label>
+          <label class="full">Nama teknisi<input id="ttek" autocomplete="name" placeholder="Nama teknisi"></label>
+        </div>
+        <div class="btns"><button type="button" class="btn ghost" id="tcancel">Batal</button><button class="btn" type="submit" id="tsave">Simpan catatan teknisi</button></div>
+      </form>
+    </div>
+    <div id="tout" role="status" style="margin-top:12px"></div>
+  </div>
+  <div><div class="panel"><h2>Ringkasan hari ini</h2><div class="stats" id="tstats" style="margin-top:10px;flex-wrap:wrap"></div>
+    <p class="sub" style="font-size:12px">Abu-abu = Off, kuning = Defrost, biru = Perbaikan (PRB). Kotak kosong = belum dicatat / pressure tidak diukur.</p></div></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="ph"><h2 id="ttitle">Catatan teknisi</h2></div><div style="overflow-x:auto"><table class="g" id="tgrid"></table></div></div>
+</section>
+
 <section class="view" id="v-laporan">
   <div class="head"><h1>Laporan suhu</h1><div class="stats noprint"><div class="chips" id="lcab"></div><input type="date" id="lday" aria-label="Tanggal laporan" style="width:auto;min-height:38px"></div></div>
   <div class="kpis" id="lkpis"></div>
@@ -351,7 +388,7 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="wa.js?v=5"></script>
 <script>
-const VIEWS=["scan","laporan","ringkasan","jadwal","qr"];
+const VIEWS=["scan","teknisi","laporan","ringkasan","jadwal","qr"];
 const $=id=>document.getElementById(id);
 const S={me:null,mesin:[],now:null,patrol:[],loaded:false,tok:"",cur:null,mine:{},lcab:"",lday:"",rep:null,scab:"",sum:null,qr:null,qcab:""};
 let busy=false;
@@ -473,13 +510,71 @@ function renderJadwal(){
     t.append(tbd);w.append(t);pn.append(w);body.append(pn);});
 }
 
+/* ---------- teknisi ---------- */
+function segSet(id,v){document.querySelectorAll("#"+id+" button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v)));}
+function segGet(id){const b=document.querySelector("#"+id+" button[aria-pressed=true]");return b?b.dataset.v:"";}
+function tshow(kind,parts){const o=$("tout");o.replaceChildren();const d=el("div","msg "+kind);parts.forEach(p=>d.append(typeof p==="string"?document.createTextNode(p):p));o.append(d);}
+function tStat(v){segSet("tstat",v);$("tsuhubox").hidden=v==="Off";}
+async function openTek(t){
+  $("tout").replaceChildren();sync("Membaca QR...");
+  try{const r=await call("resolve",t);S.tcur=r.mesin;S.ttok=t;
+    $("thero").hidden=true;$("tform").hidden=false;$("tic").textContent=short(r.mesin.nama);$("tnm").textContent=r.mesin.nama;
+    $("tps").textContent=r.mesin.cabang+" · "+(r.mesin.jenis||"Mesin")+" · catatan teknisi";
+    segSet("tsesi",new Date().getHours()<12?"Pagi":"Sore");tStat("On");
+    const b=$("tsign");b.dataset.s="-";b.textContent="−";["tsuhu","thigh","tlow","tket"].forEach(i=>$(i).value="");
+    if(!$("ttek").value)$("ttek").value=localStorage.getItem("jagaTek")||"";
+    if(S.tcab!==r.mesin.cabang){S.tcab=r.mesin.cabang;loadTek();}
+    setTimeout(()=>$("tsuhu").focus(),200);sync("Siap dicatat");
+  }catch(e){tshow("bad",["QR tidak bisa dibaca. "+errText(e)]);sync("Tersinkron");}
+}
+function tClose(){S.tcur=null;S.ttok="";$("tform").hidden=true;$("thero").hidden=false;}
+async function saveTek(ev){
+  ev.preventDefault();if(busy||!S.tcur)return;
+  const st=segGet("tstat")||"On";let raw=$("tsuhu").value.trim().replace(",",".").replace(/^[-−+]/,"");
+  if(st!=="Off"&&(!raw||!isFinite(Number(raw)))){tshow("bad",["Isi angka suhu mesin dulu."]);$("tsuhu").focus();return;}
+  const suhu=st==="Off"&&!raw?null:($("tsign").dataset.s==="-"?-1:1)*Number(raw);
+  const tek=$("ttek").value.trim();if(!tek){tshow("bad",["Isi nama teknisi dulu."]);$("ttek").focus();return;}
+  busy=true;$("tsave").disabled=true;$("tsave").textContent="Menyimpan...";try{localStorage.setItem("jagaTek",tek);}catch(e){}
+  try{const r=await call("addTek",{token:S.ttok,sesi:segGet("tsesi")||"Pagi",status:st,suhu,high:$("thigh").value.trim(),low:$("tlow").value.trim(),ket:$("tket").value.trim(),teknisi:tek});
+    const next=el("button","btn sm","Scan mesin berikutnya");next.type="button";next.addEventListener("click",()=>{S.camMode="tek";startCam();});
+    const act=el("div","btns");act.style.justifyContent="flex-start";act.append(next);
+    tshow("ok",[el("b",null,"Tersimpan. "+r.mesin+" · "+r.sesi+" · "+(st==="Off"?"Off":fmtT(suhu)+" °C")+". "),act]);
+    tClose();busy=false;S.tday=r.tgl;$("tday").value=r.tgl;loadTek();
+  }catch(e){tshow("bad",["Gagal menyimpan. "+errText(e)]);}
+  finally{busy=false;$("tsave").disabled=false;$("tsave").textContent="Simpan catatan teknisi";}
+}
+async function loadTek(){
+  if(!S.loaded)return;if(!S.tday){S.tday=localIso(new Date());$("tday").value=S.tday;}S.tcab=S.tcab||myCab();
+  chips($("tcab"),cabs(),S.tcab,v=>{S.tcab=v;loadTek();});
+  try{S.tek=await call("getTek",S.tday,S.tcab);renderTek();}catch(e){$("ttitle").textContent=errText(e);}
+}
+function tekCell(x){if(!x)return ["",""];const v=x.suhu==null?"":fmtT(x.suhu);
+  if(x.status==="OFF")return [v?v+" OFF":"OFF","off"];if(x.status==="DEFROST")return [v+" DEF","def"];if(x.status==="PERBAIKAN")return [v+" PRB","prb"];return [v,""];}
+function renderTek(){
+  const r=S.tek,ms=S.mesin.filter(m=>m.cabang===S.tcab),t=$("tgrid");t.replaceChildren();
+  $("ttitle").textContent="Catatan teknisi · "+S.tcab+" · "+HR[dow(r.tgl)]+", "+niceIso(r.tgl);
+  const th=el("thead"),h1=el("tr"),h2=el("tr");
+  const c=(tag,cls,txt,rs,cs)=>{const e=el(tag,cls,txt);if(rs)e.rowSpan=rs;if(cs)e.colSpan=cs;return e;};
+  h1.append(c("th","h","Mesin",2),c("th",null,"Pagi",0,3),c("th",null,"Sore",0,3),c("th",null,"Keterangan",2));
+  ["High","Low","Suhu °C","High","Low","Suhu °C"].forEach(x=>h2.append(el("th",null,x)));th.append(h1,h2);
+  const tb=el("tbody");let np=0,ns=0;const cnt={OFF:0,DEFROST:0,PERBAIKAN:0},tp=new Set(),ts=new Set();
+  ms.forEach(m=>{const pk=se=>r.rows.filter(x=>x.kode===m.kode&&x.sesi===se).pop(),p=pk("Pagi"),s=pk("Sore");if(p){np++;tp.add(p.teknisi);}if(s){ns++;ts.add(s.teknisi);}
+    [p,s].forEach(x=>{if(x&&cnt[x.status]!=null)cnt[x.status]++;});
+    const tr=el("tr");tr.append(el("th","h",m.nama));
+    [p,s].forEach(x=>{tr.append(el("td",null,x?x.high:""),el("td",null,x?x.low:""));const k=tekCell(x),td=el("td",k[1],k[0]);if(!x)td.className="e";if(x){td.style.fontWeight="800";td.title=x.teknisi+", "+x.waktu;}tr.append(td);});
+    const ket=[p&&p.ket?"Pagi: "+p.ket:"",s&&s.ket?"Sore: "+s.ket:""].filter(Boolean).join("; ");const kt=el("td",null,ket);kt.style.textAlign="left";kt.style.whiteSpace="normal";tr.append(kt);tb.append(tr);});
+  const cr=el("tr");cr.append(el("th","h","Control :"),c("td",null,"Pagi: "+([...tp].join(", ")||"-"),0,3),c("td",null,"Sore: "+([...ts].join(", ")||"-"),0,3),el("td"));tb.append(cr);
+  t.append(th,tb);
+  const sb=$("tstats");sb.replaceChildren();sb.append(stat("☀",np+"/"+ms.length,"Dicek pagi"),stat("☾",ns+"/"+ms.length,"Dicek sore"),stat("■",String(cnt.OFF),"Off"),stat("❄",String(cnt.DEFROST),"Defrost"),stat("✚",String(cnt.PERBAIKAN),"Perbaikan"));
+}
+
 /* ---------- routing ---------- */
 function route(){
   let v=location.hash.slice(1);if(!VIEWS.includes(v))v="scan";
   if(v==="qr"&&S.me&&S.me.peran!=="Admin")v="scan";
   VIEWS.forEach(x=>$("v-"+x).classList.toggle("on",x===v));
   document.querySelectorAll("nav.pills a,.side a[href^='#']").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
-  if(S.loaded){if(v==="laporan")loadReport();if(v==="ringkasan")loadSummary();if(v==="qr"&&!S.qr)loadQr();if(v==="scan")loadProg();if(v==="jadwal")renderJadwal();}
+  if(S.loaded){if(v==="laporan")loadReport();if(v==="ringkasan")loadSummary();if(v==="qr"&&!S.qr)loadQr();if(v==="scan")loadProg();if(v==="jadwal")renderJadwal();if(v==="teknisi")loadTek();}
   window.scrollTo(0,0);
 }
 
@@ -546,7 +641,7 @@ async function save(ev){
   try{const r=await call("addLog",{token:S.tok,suhu,petugas:pet,ket,kondisi:K});
     S.mine[r.row]=r.undo;
     const del=el("button","btn ghost sm","Batalkan");del.type="button";del.addEventListener("click",()=>undo(r.row,del));
-    const next=el("button","btn sm","Scan titik berikutnya");next.type="button";next.addEventListener("click",startCam);
+    const next=el("button","btn sm","Scan titik berikutnya");next.type="button";next.addEventListener("click",()=>{S.camMode="sec";startCam();});
     const act=el("div","btns");act.style.justifyContent="flex-start";act.append(next,del);
     const high=r.status==="TINGGI";
     show(high?"bad":"ok",[el("b",null,(high?"Tersimpan, SUHU TINGGI. ":"Tersimpan. ")+r.mesin+" "+(K==="Off"?"OFF":fmtT(suhu)+" °C"+(K==="Defrost"?" (defrost)":""))+", jam "+r.jam+". "),
@@ -575,6 +670,7 @@ let stream=null,timer=null;
 function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;clearInterval(timer);$("cam").classList.remove("on");}
 function found(text){stopCam();let t=text.trim();try{const u=new URL(t);t=u.searchParams.get("t")||"";}catch(e){}
   if(!t){show("bad",["Itu bukan QR Jaga.in. Scan stiker QR yang terpasang di mesin."]);return;}
+  if(S.camMode==="tek"){if(location.hash!=="#teknisi")location.hash="#teknisi";openTek(t);return;}
   S.tok=t;try{sessionStorage.setItem("jagaTok",t);}catch(e){}if(location.hash!=="#scan")location.hash="#scan";openTok(t);}
 async function startCam(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){show("bad",["Kamera tidak tersedia di browser ini. Pakai aplikasi kamera HP untuk scan QR."]);return;}
@@ -699,7 +795,10 @@ function alertBox(t){$("gate").hidden=false;$("gate").textContent=t;}
 
 /* ---------- wire ---------- */
 readTokFromUrl();
-$("scanbtn").addEventListener("click",startCam);$("camclose").addEventListener("click",stopCam);
+$("scanbtn").addEventListener("click",()=>{S.camMode="sec";startCam();});$("tscan").addEventListener("click",()=>{S.camMode="tek";startCam();});
+$("tf").addEventListener("submit",saveTek);$("tcancel").addEventListener("click",tClose);$("tday").addEventListener("change",()=>{S.tday=$("tday").value;loadTek();});
+$("tsign").addEventListener("click",()=>{const b=$("tsign"),n=b.dataset.s==="-"?"+":"-";b.dataset.s=n;b.textContent=n==="-"?"−":"+";});
+document.querySelectorAll("#tsesi button").forEach(b=>b.addEventListener("click",()=>segSet("tsesi",b.dataset.v)));document.querySelectorAll("#tstat button").forEach(b=>b.addEventListener("click",()=>tStat(b.dataset.v)));$("camclose").addEventListener("click",stopCam);
 $("sign").addEventListener("click",()=>setSign($("sign").dataset.s==="-"?"+":"-"));
 $("suhu").addEventListener("input",()=>{const v=$("suhu").value;if(/^[-−]/.test(v)){setSign("-");$("suhu").value=v.slice(1);}else if(/^\+/.test(v)){setSign("+");$("suhu").value=v.slice(1);}});
 $("f").addEventListener("submit",save);$("cancel").addEventListener("click",()=>{clearTok();$("out").replaceChildren();});

@@ -490,6 +490,133 @@ function kirimLaporanHarian() {
   return 'Terkirim ke ' + to.join(', ');
 }
 
+/* ------------------------------------------------------------------ catatan teknisi (suhu + pressure, Pagi / Sore) */
+// Permintaan Rifajar 24/12/2026, dari form kertas teknisi. Data mentah di tab "Log Teknisi Data",
+// tampilan per tanggal (format form kertas) di tab "Log Teknisi".
+const TEK_HEAD = ['Waktu Scan', 'Tanggal', 'Sesi', 'Cabang', 'Kode', 'Mesin', 'Status', 'Suhu (°C)', 'Pressure High', 'Pressure Low', 'Teknisi', 'Email', 'Keterangan'];
+const TEK_STATUS = { On: 'ON', Off: 'OFF', Defrost: 'DEFROST', Perbaikan: 'PERBAIKAN' };
+const TEK_BLOCK = 16;   // judul, tanggal, 2 header, s/d 10 mesin, control, kosong
+function tekData_() {
+  const ss = ss_();
+  let sh = ss.getSheetByName('Log Teknisi Data');
+  if (!sh) {
+    sh = ss.insertSheet('Log Teknisi Data');
+    sh.getRange(1, 1, 1, TEK_HEAD.length).setValues([TEK_HEAD]).setFontWeight('bold').setBackground('#2c7a91').setFontColor('#ffffff');
+    sh.setFrozenRows(1); sh.setTabColor('#2c7a91');
+    sh.getRange('B:B').setNumberFormat('yyyy-mm-dd');
+    sh.getRange('I:J').setNumberFormat('@');
+  }
+  return sh;
+}
+function tekRows_(tgl, cabang) {
+  const sh = tekData_(), n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, 13).getValues().map((r, i) => ({ row: i + 2,
+    waktu: r[0] instanceof Date ? Utilities.formatDate(r[0], TZ, 'yyyy-MM-dd HH:mm') : String(r[0]),
+    tgl: r[1] instanceof Date ? Utilities.formatDate(r[1], TZ, 'yyyy-MM-dd') : String(r[1]),
+    sesi: String(r[2]), cabang: String(r[3]), kode: String(r[4]), mesin: String(r[5]), status: String(r[6]),
+    suhu: r[7] === '' ? null : Number(r[7]), high: String(r[8]), low: String(r[9]), teknisi: String(r[10]), email: String(r[11]), ket: String(r[12]) }))
+    .filter(x => x.tgl === tgl && (!cabang || cabang === 'Semua' || x.cabang === cabang));
+}
+function addTek(d, u) {
+  d = d || {};
+  need_(u, ROLES);
+  const m = machines_(true).find(x => x.token && x.token === txt_(d.token, 40));
+  if (!m) throw new Error('QR tidak dikenal. Scan ulang stiker di mesin.');
+  const st = TEK_STATUS[txt_(d.status, 12)] || 'ON';
+  const sesi = txt_(d.sesi, 5) === 'Sore' ? 'Sore' : 'Pagi';
+  const kosong = d.suhu == null || String(d.suhu).trim() === '';
+  const suhu = kosong ? NaN : Number(String(d.suhu).replace(',', '.'));
+  if (!(st === 'OFF' && kosong) && (kosong || !isFinite(suhu) || suhu < -60 || suhu > 60)) throw new Error('Suhu tidak valid (antara -60 dan 60 °C).');
+  const pr = v => txt_(v, 12);
+  const tek = txt_(d.teknisi, 60) || u.nama;
+  if (!tek) throw new Error('Nama teknisi wajib diisi.');
+  const now = new Date(), tgl = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = tekData_(), row = sh.getLastRow() + 1;
+    sh.getRange(row, 1, 1, 13).setValues([[now, isoToDate_(tgl), sesi, m.cabang, m.kode, m.nama, st,
+      isFinite(suhu) ? Math.round(suhu * 10) / 10 : '', pr(d.high), pr(d.low), tek, u.email, txt_(d.ket, 300)]]);
+    SpreadsheetApp.flush();
+    try { renderTek_(m.cabang, tgl); } catch (e) { console.error('renderTek_ ' + e); }
+    return { row: row, tgl: tgl, sesi: sesi, mesin: m.nama, cabang: m.cabang, status: st };
+  } finally { lock.releaseLock(); }
+}
+function getTek(tgl, cabang, u) {
+  tgl = txt_(tgl, 10); isoToDate_(tgl);
+  return { tgl: tgl, rows: tekRows_(tgl, txt_(cabang, 40)), today: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') };
+}
+function tekCell_(x) {
+  if (!x) return ['', '#ffffff', '#202124'];
+  const v = x.suhu == null ? '' : fmt1_(x.suhu);
+  if (x.status === 'OFF') return [v ? v + ' OFF' : 'OFF', '#c9ced6', '#3b424c'];
+  if (x.status === 'DEFROST') return [v + ' DEF', '#f5d547', '#4a3b00'];
+  if (x.status === 'PERBAIKAN') return [v + ' PRB', '#e3effa', '#1a4fa0'];
+  return [v, '#ffffff', '#202124'];
+}
+// Tulis ulang satu blok tanggal di tab "Log Teknisi" (format form kertas).
+function renderTek_(cabang, tgl) {
+  const ms = machines_(false).filter(m => m.aktif && m.cabang === cabang).slice(0, TEK_BLOCK - 6);
+  if (!ms.length) return;
+  const ss = ss_();
+  let sh = ss.getSheetByName('Log Teknisi');
+  if (!sh) {
+    sh = ss.insertSheet('Log Teknisi');
+    sh.setColumnWidth(1, 120); sh.setColumnWidths(2, 6, 78); sh.setColumnWidth(8, 360); sh.setTabColor('#2c7a91');
+  }
+  const W = 8, dTxt = tgl.split('-').reverse().join('/');
+  const HR = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const hari = HR[Number(Utilities.formatDate(isoToDate_(tgl), TZ, 'u')) % 7];
+  const key = cabang.toUpperCase() + ' · ' + dTxt;
+  let r0 = 0, last = sh.getLastRow();
+  if (last > 0) {
+    const a = sh.getRange(1, 1, last, 1).getDisplayValues();
+    let lastT = 0;
+    for (let i = 0; i < a.length; i++) if (/^CATATAN TEKNISI/.test(a[i][0])) { lastT = i + 1; if (a[i][0].indexOf(key) >= 0) { r0 = i + 1; break; } }
+    if (!r0) r0 = lastT ? Math.max(lastT + TEK_BLOCK, last + 2) : last + 2;
+  }
+  if (!r0) r0 = 1;
+  const rows = tekRows_(tgl, cabang);
+  const pick = (kode, sesi) => rows.filter(x => x.kode === kode && x.sesi === sesi).pop();
+  const vals = [], bg = [], fc = [], fw = [];
+  const fill = x => Array(W).fill(x);
+  const row = (v, b, c, w) => { vals.push(v); bg.push(b); fc.push(c); fw.push(w); };
+  row(['CATATAN TEKNISI · ' + key].concat(Array(W - 1).fill('')), fill('#2c7a91'), fill('#ffffff'), fill('bold'));
+  row(['Hari & Tanggal', hari + ', ' + dTxt].concat(Array(W - 2).fill('')), fill('#fff8e1'), fill('#202124'), fill('bold'));
+  row(['Daftar Mesin Unit', 'Pagi', '', '', 'Sore', '', '', 'Keterangan'], fill('#5f6368'), fill('#ffffff'), fill('bold'));
+  row(['', 'High', 'Low', 'Suhu °C', 'High', 'Low', 'Suhu °C', ''], fill('#80868b'), fill('#ffffff'), fill('bold'));
+  const tp = [], ts = [];
+  ms.forEach(m => {
+    const p = pick(m.kode, 'Pagi'), s = pick(m.kode, 'Sore'), cp = tekCell_(p), cs = tekCell_(s);
+    const ket = [p && p.ket ? 'Pagi: ' + p.ket : '', s && s.ket ? 'Sore: ' + s.ket : ''].filter(String).join('; ');
+    if (p && p.teknisi && tp.indexOf(p.teknisi) < 0) tp.push(p.teknisi);
+    if (s && s.teknisi && ts.indexOf(s.teknisi) < 0) ts.push(s.teknisi);
+    row([m.nama, p ? p.high : '', p ? p.low : '', cp[0], s ? s.high : '', s ? s.low : '', cs[0], ket],
+      ['#ffffff', '#ffffff', '#ffffff', cp[1], '#ffffff', '#ffffff', cs[1], '#ffffff'],
+      ['#202124', '#202124', '#202124', cp[2], '#202124', '#202124', cs[2], '#202124'],
+      ['bold', 'normal', 'normal', 'bold', 'normal', 'normal', 'bold', 'normal']);
+  });
+  row(['Control :', 'Pagi: ' + (tp.join(', ') || '-'), '', '', 'Sore: ' + (ts.join(', ') || '-'), '', '', ''], fill('#f1f3f4'), fill('#202124'), fill('bold').map((x, i) => i ? 'normal' : x));
+  while (vals.length < TEK_BLOCK) row(fill(''), fill('#ffffff'), fill('#202124'), fill('normal'));
+  if (sh.getMaxRows() < r0 + TEK_BLOCK) sh.insertRowsAfter(sh.getMaxRows(), r0 + TEK_BLOCK - sh.getMaxRows() + 50);
+  const rg = sh.getRange(r0, 1, TEK_BLOCK, W);
+  rg.breakApart(); rg.setBorder(false, false, false, false, false, false);
+  rg.setNumberFormat('@');
+  rg.setValues(vals).setBackgrounds(bg).setFontColors(fc).setFontWeights(fw)
+    .setHorizontalAlignment('center').setVerticalAlignment('middle').setFontFamily('Arial').setFontSize(10);
+  const n = ms.length;
+  sh.getRange(r0, 1, 1, W).merge().setFontSize(12);
+  sh.getRange(r0 + 1, 2, 1, W - 1).merge().setHorizontalAlignment('left');
+  sh.getRange(r0 + 2, 1, 2, 1).merge(); sh.getRange(r0 + 2, 8, 2, 1).merge();
+  sh.getRange(r0 + 2, 2, 1, 3).merge(); sh.getRange(r0 + 2, 5, 1, 3).merge();
+  sh.getRange(r0 + 4, 1, n + 1, 1).setHorizontalAlignment('left');
+  sh.getRange(r0 + 4, 8, n, 1).setHorizontalAlignment('left').setFontSize(9);
+  sh.getRange(r0 + 4 + n, 2, 1, 3).merge().setHorizontalAlignment('left');
+  sh.getRange(r0 + 4 + n, 5, 1, 4).merge().setHorizontalAlignment('left');
+  sh.getRange(r0 + 2, 1, n + 3, W).setBorder(true, true, true, true, true, true, '#9aa0a6', SpreadsheetApp.BorderStyle.SOLID);
+}
+
 /* ------------------------------------------------------------------ JSON API */
 const API_FNS = {
   init: (a, u) => init(u),
@@ -500,7 +627,9 @@ const API_FNS = {
   getSummary: (a, u) => getSummary(a[0], a[1], u),
   addReview: (a, u) => addReview(a[0], a[1], a[2], u),
   getQr: (a, u) => getQr(u),
-  regenQr: (a, u) => regenQr(a[0], u)
+  regenQr: (a, u) => regenQr(a[0], u),
+  addTek: (a, u) => addTek(a[0], u),
+  getTek: (a, u) => getTek(a[0], a[1], u)
 };
 
 function doGet() {
