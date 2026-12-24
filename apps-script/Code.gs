@@ -17,7 +17,15 @@
 const TZ = 'Asia/Jakarta';
 const WEB_URL = 'https://operationkpi.github.io/jaga/';
 const SHIFT_START = 9;             // tanggal laporan = jam 09:00 s/d 08:59 besok
-const PATROL_HOURS = [15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1, 2, 3, 4, 5, 6, 7, 8]; // jam wajib patroli
+const PATROL_HOURS = [15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1, 2, 3, 4, 5, 6, 7, 8]; // jam wajib patroli (cabang lain)
+// Jam cek rutin per cabang (Rifajar 24/12/2026): BNA mulai 20:00, LSM mulai 16:00, sampai 08:00.
+const PATROL = {
+  'Banda Aceh': [20, 21, 22, 23, 0, 1, 2, 3, 4, 5, 6, 7, 8],
+  'Lhokseumawe': [16, 17, 18, 19, 20, 21, 22, 23, 0, 1, 2, 3, 4, 5, 6, 7, 8]
+};
+function patrolOf_(cabang) { return PATROL[cabang] || PATROL_HOURS; }
+function pjam_(h) { return (h < 10 ? '0' : '') + h + ':00'; }
+const KONDISI = { Defrost: 'DEFROST', Off: 'OFF' };   // status selain Normal / TINGGI
 const UNDO_SEC = 900;              // hapus catatan sendiri maks 15 menit
 const ROLES = ['Security', 'Maintenance', 'Admin'];
 const LOG_HEAD = ['Waktu Scan', 'Tanggal Laporan', 'Jam', 'Cabang', 'Kode', 'Mesin', 'Suhu (°C)', 'Status', 'Petugas', 'Email', 'Keterangan'];
@@ -167,7 +175,7 @@ function nowSlot_() { return slot_(new Date()); }
 /* ------------------------------------------------------------------ API */
 function init(u) {
   const ms = machines_(false).filter(m => m.aktif);
-  return { me: u, mesin: ms, now: nowSlot_(), patrol: PATROL_HOURS, jadwal: jadwal_(), sheetUrl: u.peran === 'Security' ? '' : ss_().getUrl() };
+  return { me: u, mesin: ms, now: nowSlot_(), patrol: PATROL_HOURS, patrolBy: PATROL, jadwal: jadwal_(), sheetUrl: u.peran === 'Security' ? '' : ss_().getUrl() };
 }
 
 /* Jadwal piket: nama + POLA dari tab "Jadwal Masuk". Pola hari dihitung di web,
@@ -202,21 +210,26 @@ function addLog(d, u) {
   const m = machines_(true).find(x => x.token && x.token === txt_(d.token, 40));
   if (!m) throw new Error('QR tidak dikenal. Scan ulang stiker di mesin.');
   if (!m.aktif) throw new Error('Mesin ini sedang tidak aktif.');
-  const suhu = Number(String(d.suhu).replace(',', '.'));
-  if (String(d.suhu).trim() === '' || !isFinite(suhu) || suhu < -60 || suhu > 40) throw new Error('Suhu tidak valid (antara -60 dan 40 °C).');
+  const kond = KONDISI[txt_(d.kondisi, 10)] || '';
+  const kosong = d.suhu == null || String(d.suhu).trim() === '';
+  const suhu = kosong ? NaN : Number(String(d.suhu).replace(',', '.'));
+  if (kond === 'OFF' && kosong) { /* mesin off: suhu boleh kosong */ }
+  else if (kosong || !isFinite(suhu) || suhu < -60 || suhu > 40) throw new Error('Suhu tidak valid (antara -60 dan 40 °C).');
   const petugas = txt_(d.petugas, 60) || u.nama;
   if (!petugas) throw new Error('Nama petugas wajib diisi.');
   const now = new Date(), s = slot_(now);
-  const status = (m.maks != null && isFinite(m.maks) && suhu > m.maks) ? 'TINGGI' : 'Normal';
+  const status = kond || ((m.maks != null && isFinite(m.maks) && suhu > m.maks) ? 'TINGGI' : 'Normal');
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     if (logRows_(s.tgl, s.tgl, m.cabang).some(r => r.kode === m.kode && r.jam === s.jam))
       throw new Error(m.nama + ' sudah dicatat untuk jam ' + s.jam + '. Satu mesin hanya diisi 1 kali per jam. Catat lagi mulai jam berikutnya.');
     const sh = tab_('Log'), row = sh.getLastRow() + 1;
-    sh.getRange(row, 1, 1, 11).setValues([[now, isoToDate_(s.tgl), s.jam, m.cabang, m.kode, m.nama, Math.round(suhu * 10) / 10,
+    sh.getRange(row, 1, 1, 11).setValues([[now, isoToDate_(s.tgl), s.jam, m.cabang, m.kode, m.nama, isFinite(suhu) ? Math.round(suhu * 10) / 10 : '',
       status, petugas, u.email, txt_(d.ket, 300)]]);
     if (status === 'TINGGI') sh.getRange(row, 7, 1, 2).setBackground('#fbe3e0').setFontColor('#b3261e');
+    if (status === 'DEFROST') sh.getRange(row, 7, 1, 2).setBackground('#f5d547').setFontColor('#4a3b00');
+    if (status === 'OFF') sh.getRange(row, 7, 1, 2).setBackground('#c9ced6').setFontColor('#3b424c');
     SpreadsheetApp.flush();
     const t = Utilities.getUuid();
     CacheService.getScriptCache().put('undo:' + row, u.email + '|' + t, UNDO_SEC);
@@ -299,7 +312,7 @@ function regenQr(kode, u) {
 
 /* ------------------------------------------------------------------ tab Log BNA / Log LSM (format form Report Suhu) */
 const LOG_TABS = { 'Banda Aceh': 'Log BNA', 'Lhokseumawe': 'Log LSM' };
-const BLOCK_H = 24;   // judul, tanggal, 2 header, 18 jam, checked, kosong
+const BLOCK_H = 30;   // judul, tanggal, 2 header, s/d 24 jam, checked, sisa kosong (tinggi tetap agar blok tidak bertumpuk)
 function hourLabel_(h) { return (h < 10 ? '0' : '') + h + ':00'; }
 // jam h (angka) pada tanggal laporan tgl sudah lewat?
 function hourPassed_(tgl, h) {
@@ -309,6 +322,7 @@ function hourPassed_(tgl, h) {
   const ord = x => (x - SHIFT_START + 24) % 24;
   return ord(h) < ord(Number(now.jam.slice(0, 2)));
 }
+function fmt1_(v) { return (v > 0 ? '+' : '') + Number(v).toFixed(1).replace('.', ','); }
 // Tulis ulang satu blok tanggal di tab Log BNA / Log LSM dari data tab Log.
 function renderBlock_(cabang, tgl) {
   const ms = machines_(false).filter(m => m.aktif && m.cabang === cabang);
@@ -325,41 +339,52 @@ function renderBlock_(cabang, tgl) {
   const dTxt = tgl.split('-').reverse().join('/');
   const nx = new Date(isoToDate_(tgl).getTime() + 864e5);
   const nTxt = Utilities.formatDate(nx, TZ, 'dd/MM/yyyy'), nShort = nTxt.slice(0, 5);
-  // cari blok tanggal yang sudah ada (kolom A "TANGGAL", kolom B tanggal teks)
-  let r0 = 0;                                     // baris judul (1-based); baris TANGGAL = r0 + 1
+  let r0 = 0;
   const last = sh.getLastRow();
   if (last > 0) {
     const ab = sh.getRange(1, 1, last, 2).getDisplayValues();
-    for (let i = 1; i < ab.length; i++) if (ab[i][0] === 'TANGGAL' && String(ab[i][1]).slice(0, 10) === dTxt) { r0 = i; break; }
+    let lastT = 0;
+    for (let i = 1; i < ab.length; i++) if (ab[i][0] === 'TANGGAL') { lastT = i; if (String(ab[i][1]).slice(0, 10) === dTxt) { r0 = i; break; } }
+    if (!r0) r0 = lastT ? Math.max(lastT + BLOCK_H, last + 2) : last + 2;
   }
-  if (!r0) r0 = last > 0 ? last + 2 : 1;
+  if (!r0) r0 = 1;
   const logs = logRows_(tgl, tgl, cabang);
   const rv = tab_('Review'), nr = rv.getLastRow() - 1;
   const reviews = nr > 0 ? rv.getRange(2, 1, nr, 6).getValues().filter(r => {
     const tg = r[0] instanceof Date ? Utilities.formatDate(r[0], TZ, 'yyyy-MM-dd') : String(r[0]);
     return tg === tgl && String(r[1]) === cabang;
   }) : [];
+  const P = patrolOf_(cabang);
+  const hours = [];
+  for (let k = SHIFT_START; k < SHIFT_START + 24; k++) {
+    const h = k % 24;
+    if (P.indexOf(h) >= 0 || logs.some(l => l.jam === hourLabel_(h))) hours.push(h);
+  }
+  const K = hours.length;
   const vals = [], bg = [], fc = [], fw = [], fs = [];
   const row = (v, b, c, w, st) => { vals.push(v); bg.push(b); fc.push(c); fw.push(w); fs.push(st); };
   const fill = (x) => Array(W).fill(x);
   row(['REPORT SUHU · ' + cabang.toUpperCase()].concat(Array(W - 1).fill('')), fill('#e0483b'), fill('#ffffff'), fill('bold'), fill('normal'));
-  row(['TANGGAL', dTxt + '  s/d  ' + nTxt].concat(Array(n - 1).fill(''), ['', 'Jaga.in · jam 15:00 s/d 08:00 · isi 1x per jam (60 menit)']),
+  row(['TANGGAL', dTxt + '  s/d  ' + nTxt].concat(Array(n - 1).fill(''), ['', 'Jaga.in · cek rutin ' + hourLabel_(P[0]) + ' s/d ' + hourLabel_(P[P.length - 1]) + ' · abu-abu = di luar jadwal']),
     fill('#fff8e1').map((x, i) => i > n ? '#ffffff' : x), fill('#202124').map((x, i) => i === W - 1 ? '#80868b' : x), fill('bold').map((x, i) => i === W - 1 ? 'normal' : x), fill('normal'));
   row(['WAKTU', 'PENYIMPANAN'].concat(Array(n - 1).fill(''), ['PETUGAS', 'KETERANGAN']), fill('#f4a7a0'), fill('#202124'), fill('bold'), fill('normal'));
   row([''].concat(ms.map(m => m.nama), ['', '']), fill('#f4a7a0').map((x, i) => i >= 1 && i <= n ? '#f8cbc6' : x), fill('#202124'), fill('bold'), fill('normal'));
-  PATROL_HOURS.forEach(h => {
-    const jam = hourLabel_(h), done = hourPassed_(tgl, h);
-    const v = [h < SHIFT_START ? nShort + ' ' + jam : jam], b = [h < SHIFT_START ? '#f9d6d2' : '#fce8e6'], c = ['#202124'], w = ['bold'], st = ['normal'];
+  hours.forEach(h => {
+    const jam = hourLabel_(h), rut = P.indexOf(h) >= 0, done = hourPassed_(tgl, h);
+    const v = [(h < SHIFT_START ? nShort + ' ' + jam : jam) + (rut ? '' : ' (luar jadwal)')];
+    const b = [rut ? (h < SHIFT_START ? '#f9d6d2' : '#fce8e6') : '#eceff1'], c = [rut ? '#202124' : '#5f6368'], w = ['bold'], st = ['normal'];
     const pet = [], ket = [];
     ms.forEach(m => {
       const a = logs.filter(l => l.kode === m.kode && l.jam === jam), x = a[a.length - 1];
       if (x) {
-        const bad = x.status === 'TINGGI';
-        v.push(x.suhu); b.push(bad ? '#fbe3e0' : '#ffffff'); c.push(bad ? '#b3261e' : '#202124'); w.push(bad ? 'bold' : 'normal'); st.push('normal');
+        const S = x.status;
+        if (S === 'OFF') { v.push('OFF'); b.push('#c9ced6'); c.push('#3b424c'); w.push('bold'); st.push('normal'); }
+        else if (S === 'DEFROST') { v.push((x.suhu == null ? '' : fmt1_(x.suhu) + ' ') + 'DEF'); b.push('#f5d547'); c.push('#4a3b00'); w.push('bold'); st.push('normal'); }
+        else { const bad = S === 'TINGGI'; v.push(x.suhu); b.push(bad ? '#fbe3e0' : (rut ? '#ffffff' : '#f3f5f8')); c.push(bad ? '#b3261e' : (rut ? '#202124' : '#5f6368')); w.push(bad ? 'bold' : 'normal'); st.push('normal'); }
         if (x.petugas && pet.indexOf(x.petugas) < 0) pet.push(x.petugas);
         if (x.ket) ket.push(m.nama + ': ' + x.ket);
-      } else if (done) { v.push('Tidak Isi'); b.push('#fff4e0'); c.push('#b06000'); w.push('normal'); st.push('italic'); }
-      else { v.push(''); b.push('#ffffff'); c.push('#202124'); w.push('normal'); st.push('normal'); }
+      } else if (rut && done) { v.push('Tidak Isi'); b.push('#fff4e0'); c.push('#b06000'); w.push('normal'); st.push('italic'); }
+      else { v.push(''); b.push(rut ? '#ffffff' : '#f3f5f8'); c.push('#202124'); w.push('normal'); st.push('normal'); }
     });
     v.push(pet.join(', '), ket.join('; ')); b.push('#ffffff', '#ffffff'); c.push('#202124', '#202124'); w.push('normal', 'normal'); st.push('normal', 'normal');
     row(v, b, c, w, st);
@@ -367,28 +392,45 @@ function renderBlock_(cabang, tgl) {
   const ck = reviews.length ? '✓ ' + reviews.map(r => String(r[2]) + ' · ' + (r[4] instanceof Date ? Utilities.formatDate(r[4], TZ, 'dd/MM HH:mm') : '') + (r[5] ? ' · ' + r[5] : '')).join('; ') : 'Belum direview maintenance';
   row(['CHECKED', ck].concat(Array(W - 2).fill('')), fill('#ffffff').map((x, i) => i === 0 ? '#1f9a62' : x),
     fill(reviews.length ? '#16794a' : '#9ba4ae').map((x, i) => i === 0 ? '#ffffff' : x), fill('bold'), fill('normal'));
-  row(fill(''), fill('#ffffff'), fill('#202124'), fill('normal'), fill('normal'));
+  while (vals.length < BLOCK_H) row(fill(''), fill('#ffffff'), fill('#202124'), fill('normal'), fill('normal'));
   if (sh.getMaxRows() < r0 + BLOCK_H) sh.insertRowsAfter(sh.getMaxRows(), r0 + BLOCK_H - sh.getMaxRows() + 50);
   if (sh.getMaxColumns() < W) sh.insertColumnsAfter(sh.getMaxColumns(), W - sh.getMaxColumns());
   const rg = sh.getRange(r0, 1, BLOCK_H, W);
   rg.breakApart();
-  if (sh.getColumnWidth(1) < 96) sh.setColumnWidth(1, 96);
+  rg.setBorder(false, false, false, false, false, false);
+  if (sh.getColumnWidth(1) < 120) sh.setColumnWidth(1, 120);
   sh.getRange(r0 + 1, 2, 1, 1).setNumberFormat('@');
-  sh.getRange(r0 + 4, 1, 18, 1).setNumberFormat('@');   // jam tetap teks "00:00")
+  sh.getRange(r0 + 4, 1, K, 1).setNumberFormat('@');
   rg.setValues(vals).setBackgrounds(bg).setFontColors(fc).setFontWeights(fw).setFontStyles(fs)
     .setHorizontalAlignment('center').setVerticalAlignment('middle').setFontFamily('Arial').setFontSize(10);
-  sh.getRange(r0 + 4, 2, 18, n).setNumberFormat('0.0');
+  sh.getRange(r0 + 4, 2, K, n).setNumberFormat('0.0');
   sh.getRange(r0, 1, 1, W).merge().setFontSize(13);
   sh.getRange(r0 + 1, 2, 1, n).merge().setHorizontalAlignment('left');
   sh.getRange(r0 + 2, 2, 1, n).merge();
   [1, n + 2, n + 3].forEach(c => sh.getRange(r0 + 2, c, 2, 1).merge());
-  sh.getRange(r0 + 22, 2, 1, W - 1).merge().setHorizontalAlignment('left');
-  sh.getRange(r0 + 4, n + 3, 18, 1).setHorizontalAlignment('left').setFontSize(9);
-  sh.getRange(r0 + 4, n + 2, 18, 1).setFontSize(9);
+  sh.getRange(r0 + 4 + K, 2, 1, W - 1).merge().setHorizontalAlignment('left');
+  sh.getRange(r0 + 4, n + 3, K, 1).setHorizontalAlignment('left').setFontSize(9);
+  sh.getRange(r0 + 4, n + 2, K, 1).setFontSize(9);
+  sh.getRange(r0 + 4, 1, K, 1).setFontSize(9);
   sh.getRange(r0 + 1, W, 1, 1).setHorizontalAlignment('right').setFontSize(8);
-  sh.getRange(r0 + 2, 1, 21, W).setBorder(true, true, true, true, true, true, '#d5d9de', SpreadsheetApp.BorderStyle.SOLID);
-  sh.getRange(r0 + 23, 1, 1, W).setBorder(false, false, false, false, false, false);
+  sh.getRange(r0 + 2, 1, K + 3, W).setBorder(true, true, true, true, true, true, '#d5d9de', SpreadsheetApp.BorderStyle.SOLID);
   sh.setFrozenRows(0);
+}
+// Susun ulang seluruh tab Log BNA / Log LSM dari tab Log (dipakai saat format blok berubah).
+function susunUlangLog() {
+  const ms = machines_(false).filter(m => m.aktif), cabs = [...new Set(ms.map(m => m.cabang))];
+  const all = logRows_('0000-01-01', '9999-12-31', '');
+  const out = [];
+  cabs.forEach(c => {
+    const sh = ss_().getSheetByName(LOG_TABS[c] || ('Log ' + c));
+    if (sh) { sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart(); sh.clear(); }
+    const dates = [...new Set(all.filter(r => r.cabang === c).map(r => r.tgl))].sort();
+    const today = slot_(new Date()).tgl;
+    if (dates.indexOf(today) < 0) dates.push(today);
+    dates.forEach(t => renderBlock_(c, t));
+    out.push(c + ': ' + dates.join(', '));
+  });
+  return out.join(' | ');
 }
 // Segarkan blok hari ini dan kemarin untuk semua cabang (dipanggil tiap jam oleh pemicu, agar "Tidak Isi" muncul).
 function segarkanLog() {
@@ -420,12 +462,13 @@ function kirimLaporanHarian() {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const hours = []; for (let h = SHIFT_START; h < SHIFT_START + 24; h++) hours.push(((h % 24) < 10 ? '0' : '') + (h % 24) + ':00');
   let html = '<div style="font:14px Arial,sans-serif;color:#101318"><h2 style="margin:0 0 4px">Jaga.in · Laporan Suhu ' + esc(tgl.split('-').reverse().join('/')) + '</h2>' +
-    '<p style="color:#66707c;margin:0 0 12px">Jam 09:00 s/d 08:59 hari berikutnya. Merah = di atas batas suhu.</p>';
+    '<p style="color:#66707c;margin:0 0 12px">Jam 09:00 s/d 08:59 hari berikutnya. Merah = di atas batas suhu, kuning = defrost, abu-abu = mesin off.</p>';
   cabs.forEach(c => {
     const cm = ms.filter(m => m.cabang === c), cl = logs.filter(r => r.cabang === c);
-    const hs = hours.filter(h => PATROL_HOURS.indexOf(Number(h.slice(0, 2))) >= 0 || cl.some(r => r.jam === h));
-    const filled = cm.reduce((t, m) => t + hs.filter(h => PATROL_HOURS.indexOf(Number(h.slice(0, 2))) >= 0 && cl.some(r => r.kode === m.kode && r.jam === h)).length, 0);
-    const exp = cm.length * PATROL_HOURS.length, high = cl.filter(r => r.status === 'TINGGI').length;
+    const PH = patrolOf_(c);
+    const hs = hours.filter(h => PH.indexOf(Number(h.slice(0, 2))) >= 0 || cl.some(r => r.jam === h));
+    const filled = cm.reduce((t, m) => t + hs.filter(h => PH.indexOf(Number(h.slice(0, 2))) >= 0 && cl.some(r => r.kode === m.kode && r.jam === h)).length, 0);
+    const exp = cm.length * PH.length, high = cl.filter(r => r.status === 'TINGGI').length;
     html += '<h3 style="margin:16px 0 4px">' + esc(c) + '</h3><p style="margin:0 0 6px">Kepatuhan patroli ' + (exp ? Math.round(filled / exp * 100) : 0) +
       '% (' + filled + '/' + exp + ' titik-jam) · Suhu tinggi: ' + high + '</p>' +
       '<table cellpadding="4" style="border-collapse:collapse;font-size:12px"><tr style="background:#121416;color:#fff"><th>Jam</th>' +
@@ -434,6 +477,8 @@ function kirimLaporanHarian() {
       html += '<tr><td style="border:1px solid #d5dbe2;font-weight:bold">' + h + '</td>' + cm.map(m => {
         const r = cl.filter(x => x.kode === m.kode && x.jam === h).pop();
         if (!r) return '<td style="border:1px solid #d5dbe2;background:#f4f5f7;color:#9ba4ae;text-align:center">-</td>';
+        if (r.status === 'OFF') return '<td style="border:1px solid #d5dbe2;text-align:center;background:#c9ced6;color:#3b424c;font-weight:bold">OFF</td>';
+        if (r.status === 'DEFROST') return '<td style="border:1px solid #d5dbe2;text-align:center;background:#f5d547;color:#4a3b00;font-weight:bold">' + (r.suhu == null ? '' : r.suhu.toFixed(1) + ' ') + 'DEF</td>';
         const bad = r.status === 'TINGGI';
         return '<td style="border:1px solid #d5dbe2;text-align:center;' + (bad ? 'background:#fbe3e0;color:#b3261e;font-weight:bold' : '') + '">' + r.suhu.toFixed(1) + '</td>';
       }).join('') + '</tr>';

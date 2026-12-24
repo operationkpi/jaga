@@ -205,6 +205,11 @@ table.g th.h{position:sticky;left:0;background:var(--card);text-align:left;font-
 table.g thead th.h{background:var(--dark);color:#fff;z-index:2}
 table.g td.e{color:var(--mut)}table.g td.miss{background:color-mix(in srgb,var(--warnb) 70%,transparent);color:var(--warn);font-weight:700}
 table.g td.bad{background:var(--badb);color:var(--bad);font-weight:800}
+table.g td.def{background:#f5d547;color:#4a3b00;font-weight:800}table.g td.off{background:#c9ced6;color:#3b424c;font-weight:800}
+.prog .def{background:#f5d547;color:#4a3b00}.prog .off{background:#c9ced6;color:#3b424c}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.seg button{font:inherit;font-weight:800;font-size:14px;padding:11px 4px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pill);color:var(--pillink);border-color:var(--pill)}.seg button[data-k=Defrost][aria-pressed=true]{background:#f5d547;color:#4a3b00;border-color:#e0b800}
+.knote{font-size:12px;border-radius:12px;padding:8px 10px;margin-top:8px;background:#fff8d6;border:1px solid #f0d860;color:#5c4a00}.knote.off{background:var(--sunk);border-color:var(--line);color:var(--mut)}
 table.g td.ok b{font-weight:700}
 table.g tr.np th.h,table.g tr.np td{opacity:.7}
 table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
@@ -269,10 +274,15 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
     <div class="panel" id="form" hidden>
       <div class="mhead"><div class="ic" id="fic">CS</div><div><div class="nm" id="fnm"></div><div class="ps" id="fps"></div></div></div>
       <form id="f" novalidate>
+        <label style="margin-top:14px">Status mesin</label>
+        <div class="seg" id="kseg"><button type="button" data-k="" aria-pressed="true">Menyala</button><button type="button" data-k="Defrost" aria-pressed="false">Defrost</button><button type="button" data-k="Off" aria-pressed="false">Mesin off</button></div>
+        <p class="knote" id="knote" hidden></p>
+        <div id="suhubox">
         <label style="margin-top:14px">Suhu di display (°C)</label>
         <div class="temp"><button type="button" id="sign" data-s="-" aria-label="Ganti tanda plus atau minus">−</button>
           <input id="suhu" inputmode="decimal" autocomplete="off" placeholder="18.5" aria-label="Angka suhu"><span>°C</span></div>
         <p class="sub" id="signhint">Tanda minus sudah aktif. Ketuk tombol kiri kalau suhu di atas nol.</p>
+        </div>
         <label style="margin-top:10px">Kondisi (opsional)</label>
         <div class="qk" id="qk"></div>
         <div class="fg">
@@ -296,7 +306,7 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
   <div class="head"><h1>Laporan suhu</h1><div class="stats noprint"><div class="chips" id="lcab"></div><input type="date" id="lday" aria-label="Tanggal laporan" style="width:auto;min-height:38px"></div></div>
   <div class="kpis" id="lkpis"></div>
   <div class="panel" style="margin-bottom:12px">
-    <div class="ph"><div><h2 id="ltitle">Log per jam</h2><p class="sub" id="lsub">Jam 09:00 sampai 08:59 hari berikutnya. Isi 1x per jam (scan 21:00-21:59 masuk jam 21:00). Merah = di atas batas suhu, oranye = Tidak Isi.</p></div>
+    <div class="ph"><div><h2 id="ltitle">Log per jam</h2><p class="sub" id="lsub">Jam 09:00 sampai 08:59 hari berikutnya. Isi 1x per jam (scan 21:00-21:59 masuk jam 21:00). Merah = di atas batas suhu, kuning = defrost, abu-abu = mesin off, oranye = Tidak Isi. Baris pudar = di luar jam cek rutin (BNA 20:00, LSM 16:00), tidak dihitung.</p></div>
       <div class="noprint" style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn ghost sm" id="lreload">Muat ulang</button><button type="button" class="btn sm" id="lwaimg">Kirim gambar ke WhatsApp</button><button type="button" class="btn ghost sm" id="lwa">Kirim teks</button><button type="button" class="btn ghost sm" id="lprint">Cetak</button></div></div>
     <div class="gridwrap"><table class="g" id="lgrid"></table></div>
   </div>
@@ -339,7 +349,7 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="wa.js?v=4"></script>
+<script src="wa.js?v=5"></script>
 <script>
 const VIEWS=["scan","laporan","ringkasan","jadwal","qr"];
 const $=id=>document.getElementById(id);
@@ -389,7 +399,11 @@ function addDays(iso,n){const [y,m,d]=iso.split("-").map(Number);const t=new Dat
 function fmtT(v){return (v>0?"+":"")+Number(v).toFixed(1).replace(".",",");}
 function cabs(){return [...new Set(S.mesin.map(m=>m.cabang))];}
 function hours24(){const a=[];for(let h=9;h<33;h++)a.push(String(h%24).padStart(2,"0")+":00");return a;}
-function isPatrol(h){return S.patrol.includes(Number(h.slice(0,2)));}
+function patrolOf(cab){return (S.patrolBy&&S.patrolBy[cab||S.lcab])||S.patrol||[];}
+function isPatrol(h,cab){return patrolOf(cab).includes(Number(h.slice(0,2)));}
+function patrolTxt(cab){const P=patrolOf(cab);return P.length?String(P[0]).padStart(2,"0")+":00 sampai "+String(P[P.length-1]).padStart(2,"0")+":00":"";}
+function vtxt(x){return x.status==="OFF"?"OFF":(x.suhu==null?"":fmtT(x.suhu))+(x.status==="DEFROST"?" DEF":"");}
+function vcls(x){return x.status==="TINGGI"?"bad":x.status==="DEFROST"?"def":x.status==="OFF"?"off":"ok";}
 function short(n){return String(n).replace(/\s+/g,"").replace(/[^A-Za-z0-9]/g,"").slice(0,4)||"?";}
 function myCab(){const c=S.me&&S.me.cabang;return c&&c!=="Semua"&&cabs().includes(c)?c:(localStorage.getItem("jagaCab")||cabs()[0]||"");}
 // apakah jam h (tanggal laporan tgl) sudah lewat sekarang
@@ -472,7 +486,7 @@ function route(){
 /* ---------- load ---------- */
 async function loadAll(){
   if(busy)return;busy=true;sync("Memuat data...");
-  try{const d=await call("init");S.me=d.me;S.mesin=d.mesin;S.now=d.now;S.patrol=d.patrol;S.jad=d.jadwal||null;S.loaded=true;$("gate").hidden=true;
+  try{const d=await call("init");S.me=d.me;S.mesin=d.mesin;S.now=d.now;S.patrol=d.patrol;S.patrolBy=d.patrolBy||null;S.jad=d.jadwal||null;S.loaded=true;$("gate").hidden=true;
     const adm=S.me.peran==="Admin";$("navqr").hidden=!adm;$("sideqr").hidden=!adm;
     if(d.sheetUrl){$("sheetlink").href=d.sheetUrl;$("sheetlink").hidden=false;}
     $("who").textContent=(S.me.nama||S.me.email)+" · "+S.me.peran;
@@ -502,7 +516,7 @@ async function openTok(t){
     $("fps").textContent=r.mesin.cabang+" · "+(r.mesin.jenis||"Mesin")+" · batas maks "+(r.mesin.maks==null?"-":fmtT(r.mesin.maks)+" °C")+" · jam "+r.now.jam;
     $("pcab").value=r.mesin.cabang;
     const dn=dutyName(r.mesin.cabang);if(dn)$("petugas").value=dn;
-    setSign(r.mesin.maks!=null&&r.mesin.maks>0?"+":"-");$("suhu").value="";$("ket").value="";renderQk();
+    setSign(r.mesin.maks!=null&&r.mesin.maks>0?"+":"-");setK("");$("suhu").value="";$("ket").value="";renderQk();
     const lb=$("lastbox"),ul=$("last");ul.replaceChildren();lb.hidden=!r.last.length;
     r.last.slice().reverse().forEach(x=>ul.append(noteLi(x)));
     setTimeout(()=>$("suhu").focus(),200);sync("Siap dicatat");loadProg();
@@ -511,31 +525,35 @@ async function openTok(t){
 function clearTok(){S.tok="";S.cur=null;try{sessionStorage.removeItem("jagaTok");}catch(e){}$("form").hidden=true;$("hero").hidden=false;$("lastbox").hidden=true;}
 function setSign(s){const b=$("sign");b.dataset.s=s;b.textContent=s==="-"?"−":"+";
   $("signhint").textContent=s==="-"?"Tanda minus sudah aktif. Ketuk tombol kiri kalau suhu di atas nol.":"Suhu di atas nol (plus). Ketuk tombol kiri untuk kembali ke minus.";}
-const QK=["Normal","Pintu terbuka","Sedang defrost","Bunga es tebal","Bunyi tidak normal","Lampu alarm menyala","Listrik padam"];
+const QK=["Normal","Pintu terbuka","Bunga es tebal","Bunyi tidak normal","Lampu alarm menyala","Listrik padam"];
+function setK(k){S.kond=k;document.querySelectorAll("#kseg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k)));
+  const n=$("knote");n.hidden=!k;n.className="knote"+(k==="Off"?" off":"");
+  n.textContent=k==="Defrost"?"Sedang defrost: suhu tetap dicatat, ditandai kuning dan tidak dianggap suhu tinggi.":k==="Off"?"Mesin off: suhu tidak perlu diisi, tercatat OFF (abu-abu).":"";
+  $("suhubox").hidden=k==="Off";$("save").textContent=k==="Off"?"Simpan (mesin off)":"Simpan suhu";}
 function renderQk(){const b=$("qk");b.replaceChildren();QK.forEach(q=>{const c=el("button","chipb",q);c.type="button";c.setAttribute("aria-pressed","false");
   c.addEventListener("click",()=>{const on=c.getAttribute("aria-pressed")!=="true";c.setAttribute("aria-pressed",String(on));});b.append(c);});}
 function show(kind,parts){const o=$("out");o.replaceChildren();const d=el("div","msg "+kind);parts.forEach(p=>d.append(typeof p==="string"?document.createTextNode(p):p));o.append(d);}
 async function save(ev){
   ev.preventDefault();if(busy||!S.cur)return;
-  let raw=$("suhu").value.trim().replace(",",".").replace(/^[-−+]/,"");
-  if(!raw||!isFinite(Number(raw))){show("bad",["Isi angka suhu dulu."]);$("suhu").focus();return;}
-  const suhu=($("sign").dataset.s==="-"?-1:1)*Number(raw);
+  const K=S.kond||"";let raw=$("suhu").value.trim().replace(",",".").replace(/^[-−+]/,"");
+  if(K!=="Off"&&(!raw||!isFinite(Number(raw)))){show("bad",["Isi angka suhu dulu."]);$("suhu").focus();return;}
+  const suhu=K==="Off"?null:($("sign").dataset.s==="-"?-1:1)*Number(raw);
   const pet=$("petugas").value.trim();if(!pet){show("bad",["Isi nama petugas dulu."]);$("petugas").focus();return;}
   const kond=[...$("qk").querySelectorAll("[aria-pressed=true]")].map(b=>b.textContent);
   const ket=[kond.join(", "),$("ket").value.trim()].filter(Boolean).join(". ");
   busy=true;$("save").disabled=true;$("save").textContent="Menyimpan...";
   try{localStorage.setItem("jagaNama",pet);}catch(e){}
-  try{const r=await call("addLog",{token:S.tok,suhu,petugas:pet,ket});
+  try{const r=await call("addLog",{token:S.tok,suhu,petugas:pet,ket,kondisi:K});
     S.mine[r.row]=r.undo;
     const del=el("button","btn ghost sm","Batalkan");del.type="button";del.addEventListener("click",()=>undo(r.row,del));
     const next=el("button","btn sm","Scan titik berikutnya");next.type="button";next.addEventListener("click",startCam);
     const act=el("div","btns");act.style.justifyContent="flex-start";act.append(next,del);
     const high=r.status==="TINGGI";
-    show(high?"bad":"ok",[el("b",null,(high?"Tersimpan, SUHU TINGGI. ":"Tersimpan. ")+r.mesin+" "+fmtT(suhu)+" °C, jam "+r.jam+". "),
+    show(high?"bad":"ok",[el("b",null,(high?"Tersimpan, SUHU TINGGI. ":"Tersimpan. ")+r.mesin+" "+(K==="Off"?"OFF":fmtT(suhu)+" °C"+(K==="Defrost"?" (defrost)":""))+", jam "+r.jam+". "),
       high?"Di atas batas "+fmtT(r.maks)+" °C. Segera infokan ke grup KPI - Maintenance.":"Lanjut ke titik berikutnya.",act]);
     clearTok();busy=false;loadProg();
   }catch(e){show("bad",["Gagal menyimpan. "+errText(e)]);}
-  finally{busy=false;$("save").disabled=false;$("save").textContent="Simpan suhu";}
+  finally{busy=false;$("save").disabled=false;$("save").textContent=S.kond==="Off"?"Simpan (mesin off)":"Simpan suhu";}
 }
 async function undo(row,btn){if(busy)return;busy=true;btn.disabled=true;
   try{await call("deleteLog",row,S.mine[row]);delete S.mine[row];show("warn",["Catatan dibatalkan. Scan ulang QR mesin untuk mencatat lagi."]);busy=false;loadProg();}
@@ -545,9 +563,9 @@ async function loadProg(){
   try{const r=await call("getReport",S.now.tgl,cab);S.now=r.now;
     const jam=r.now.jam,ms=S.mesin.filter(m=>m.cabang===cab),box=$("prog");box.replaceChildren();
     let done=0;ms.forEach(m=>{const x=r.logs.filter(l=>l.kode===m.kode&&l.jam===jam).pop();if(x)done++;
-      const d=el("div",x?(x.status==="TINGGI"?"bad":"ok"):"",m.nama);d.append(el("small",null,x?fmtT(x.suhu)+" °C":"belum"));box.append(d);});
+      const d=el("div",x?vcls(x):"",m.nama);d.append(el("small",null,x?vtxt(x)+(x.status==="OFF"?"":" °C"):"belum"));box.append(d);});
     $("ptitle").textContent="Jam "+jam+" · "+done+"/"+ms.length+" titik";
-    $("psub").textContent=niceIso(r.now.tgl)+(isPatrol(jam)?", jam wajib patroli.":", di luar jam wajib patroli (15:00 sampai 08:00).");
+    $("psub").textContent=niceIso(r.now.tgl)+(isPatrol(jam,cab)?", jam cek rutin.":", di luar jam cek rutin ("+patrolTxt(cab)+"), scan tetap tercatat.");
     $("nowstat").replaceChildren(stat("⏱",jam,"Jam patroli sekarang"),stat("✓",done+"/"+ms.length,"Titik "+cab));
   }catch(e){$("psub").textContent=errText(e);}
 }
@@ -579,8 +597,8 @@ async function loadReport(){
   catch(e){$("gate").hidden=false;$("gate").textContent=errText(e);sync("Gagal memuat");}
 }
 function cellOf(logs,kode,h){const a=logs.filter(l=>l.kode===kode&&l.jam===h);return a.length?{x:a[a.length-1],n:a.length}:null;}
-function repStats(r,ms){let exp=0,fill=0,miss=0;const hs=hours24().filter(isPatrol);
-  ms.forEach(m=>hs.forEach(h=>{if(!passed(r.tgl,h))return;exp++;if(cellOf(r.logs,m.kode,h))fill++;else miss++;}));
+function repStats(r,ms){let exp=0,fill=0,miss=0;
+  ms.forEach(m=>hours24().filter(h=>isPatrol(h,m.cabang)).forEach(h=>{if(!passed(r.tgl,h))return;exp++;if(cellOf(r.logs,m.kode,h))fill++;else miss++;}));
   const high=r.logs.filter(l=>l.status==="TINGGI");return {exp,fill,miss,high};}
 function renderReport(){
   const r=S.rep,ms=S.mesin.filter(m=>m.cabang===S.lcab),t=$("lgrid");t.replaceChildren();
@@ -589,7 +607,7 @@ function renderReport(){
   hours24().forEach(h=>{const any=ms.some(m=>cellOf(r.logs,m.kode,h));if(!isPatrol(h)&&!any)return;
     const tr=el("tr",isPatrol(h)?"":"np");tr.append(el("th","h",(+h.slice(0,2)<9?nextIso(r.tgl).slice(8,10)+"/"+nextIso(r.tgl).slice(5,7)+" ":"")+h));
     ms.forEach(m=>{const c=cellOf(r.logs,m.kode,h),td=el("td");
-      if(c){td.className=c.x.status==="TINGGI"?"bad":"ok";td.append(el("b",null,fmtT(c.x.suhu)));if(c.x.ket){const k=el("span","k","i");k.title=c.x.ket;td.append(k);}
+      if(c){td.className=vcls(c.x);td.append(el("b",null,vtxt(c.x)));if(c.x.ket){const k=el("span","k","i");k.title=c.x.ket;td.append(k);}
         td.append(el("small",null,c.x.waktu.slice(11)+" · "+(c.x.petugas.split(" ")[0]||"")));td.title=c.x.petugas+", "+c.x.waktu+(c.x.ket?"\n"+c.x.ket:"")+(c.n>1?"\n"+c.n+" catatan di jam ini":"");}
       else if(isPatrol(h)&&passed(r.tgl,h)){td.className="miss";td.textContent="Tidak Isi";}
       else{td.className="e";td.textContent="·";}
@@ -597,12 +615,12 @@ function renderReport(){
   t.append(th,tb);
   const st=repStats(r,ms),k=$("lkpis");k.replaceChildren();
   const kpi=(bg,l,v,s,y)=>{const d=el("div","kpi"+(y?" y":""));d.style.background=bg;d.append(el("div","l",l),el("div","v",v),el("div","s",s));return d;};
-  const vals=r.logs.map(l=>l.suhu).filter(v=>v!=null);
+  const vals=r.logs.filter(l=>l.status!=="DEFROST"&&l.status!=="OFF").map(l=>l.suhu).filter(v=>v!=null);
   k.append(kpi("var(--dark)","Kepatuhan patroli",st.exp?Math.round(st.fill/st.exp*100)+"%":"-",st.fill+" dari "+st.exp+" titik-jam yang sudah lewat"),
     kpi("var(--org)","Tidak Isi",String(st.miss),"titik-jam tanpa catatan"),
     kpi("var(--red)","Suhu tinggi",String(st.high.length),"catatan di atas batas mesin"),
     kpi("#f5e04a","Rentang suhu",vals.length?fmtT(Math.min(...vals))+" s/d "+fmtT(Math.max(...vals)):"-","°C, "+r.logs.length+" catatan",true));
-  const nl=$("lnotes");nl.replaceChildren();const notes=r.logs.filter(l=>l.ket||l.status==="TINGGI");
+  const nl=$("lnotes");nl.replaceChildren();const notes=r.logs.filter(l=>l.ket||l.status!=="Normal");
   if(!notes.length)nl.append(el("li","sub","Tidak ada catatan khusus."));else notes.forEach(x=>nl.append(noteLi(x)));
   const rv=$("lrev");rv.replaceChildren();const revs=r.reviews.filter(x=>x.cabang===S.lcab);
   if(!revs.length)rv.append(el("p","sub","Belum direview maintenance."));
@@ -610,12 +628,12 @@ function renderReport(){
   $("rf").hidden=!S.me;
 }
 function noteLi(x){const li=el("li");const ic=el("span","ic",x.status==="TINGGI"?"!":"i");ic.style.background=x.status==="TINGGI"?"var(--red)":"var(--teal)";
-  const d=el("div");d.append(el("div","t",x.mesin+" "+fmtT(x.suhu)+" °C"+(x.ket?" · "+x.ket:"")),el("div","d",x.jam+" · "+x.petugas+" · scan "+x.waktu.slice(11)));
-  li.append(ic,d,chip(x.status,x.status==="TINGGI"?"bad":"ok"));return li;}
+  const d=el("div");d.append(el("div","t",x.mesin+" "+vtxt(x)+(x.status==="OFF"?"":" °C")+(x.ket?" · "+x.ket:"")),el("div","d",x.jam+" · "+x.petugas+" · scan "+x.waktu.slice(11)));
+  li.append(ic,d,chip(x.status,x.status==="TINGGI"?"bad":x.status==="DEFROST"?"warn":x.status==="OFF"?"":"ok"));return li;}
 function waOpts(){
   const r=S.rep,ms=S.mesin.filter(m=>m.cabang===S.lcab);
   return {cabang:S.lcab,tgl:r.tgl,mesin:ms,logs:r.logs,hours:hours24().filter(h=>isPatrol(h)||ms.some(m=>cellOf(r.logs,m.kode,h))),
-    passed:h=>isPatrol(h)&&passed(r.tgl,h),reviews:r.reviews.filter(x=>x.cabang===S.lcab),url:location.origin+location.pathname+"#laporan",
+    passed:h=>isPatrol(h)&&passed(r.tgl,h),rut:h=>isPatrol(h),reviews:r.reviews.filter(x=>x.cabang===S.lcab),url:location.origin+location.pathname+"#laporan",
     dibuat:new Date().toLocaleString("id-ID",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})};}
 function waText(){return JagaWA.waReport(waOpts());}
 function waCaption(){const o=waOpts(),st=repStats(S.rep,o.mesin);
@@ -692,6 +710,7 @@ $("lwa").addEventListener("click",()=>{if(S.rep)window.open("https://wa.me/?text
 $("lwaimg").addEventListener("click",sendImg);
 $("rf").addEventListener("submit",saveReview);$("sdays").addEventListener("change",loadSummary);
 window.addEventListener("hashchange",route);
+document.querySelectorAll("#kseg button").forEach(b=>b.addEventListener("click",()=>setK(b.dataset.k)));
 $("jprev").addEventListener("click",()=>{const [y,m]=S.jm;S.jm=m?[y,m-1]:[y-1,11];renderJadwal();});
 $("jnext").addEventListener("click",()=>{const [y,m]=S.jm;S.jm=m<11?[y,m+1]:[y+1,0];renderJadwal();});
 $("jnow").addEventListener("click",()=>{S.jm=null;renderJadwal();});

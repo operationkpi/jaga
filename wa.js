@@ -35,7 +35,7 @@
         const done = o.passed(h);
         const cs = g.ms.map(m => {
           const c = cell(m.kode, h);
-          if (c) { if (done) { exp++; fill++; } if (c.status === 'TINGGI') high.push(c); return fmt(c.suhu) + (c.status === 'TINGGI' ? '!' : ''); }
+          if (c) { if (done) { exp++; fill++; } if (c.status === 'TINGGI') high.push(c); return c.status === 'OFF' ? 'OFF' : (c.suhu == null ? '' : fmt(c.suhu)) + (c.status === 'TINGGI' ? '!' : c.status === 'DEFROST' ? 'D' : ''); }
           if (done) { exp++; ti.push(m.nama + ' ' + h); return 'TI'; }
           return '.';
         });
@@ -45,7 +45,7 @@
       });
       L.push('```' + rows.join('\n') + '```');
     });
-    L.push('', 'Keterangan: ! = di atas batas suhu, TI = Tidak Isi');
+    L.push('', 'Keterangan: ! = di atas batas suhu, D = defrost, OFF = mesin off, TI = Tidak Isi');
     L.push('', '*Ringkasan*');
     L.push('Kepatuhan patroli: ' + (exp ? Math.round(fill / exp * 100) + '% (' + fill + '/' + exp + ')' : '- (jam patroli belum mulai)'));
     L.push('Tidak Isi: ' + ti.length + ' titik-jam');
@@ -114,11 +114,13 @@
     y += rh * 2;
     rows.forEach(r => {
       cx = 12;
-      box(cx, y, wH, rh, early(r.h) ? '#f9d6d2' : '#fce8e6', (early(r.h) ? dmy(nextIso(o.tgl)).slice(0, 5) + ' ' : '') + r.h, F('bold', 13)); cx += wH;
+      box(cx, y, wH, rh, (o.rut && !o.rut(r.h)) ? '#eceff1' : early(r.h) ? '#f9d6d2' : '#fce8e6', (early(r.h) ? dmy(nextIso(o.tgl)).slice(0, 5) + ' ' : '') + r.h, F('bold', 13)); cx += wH;
       r.cs.forEach(c => {
         if (c) {
           const bad = c.status === 'TINGGI';
-          box(cx, y, wC, rh, bad ? '#fbe3e0' : null, fmt(c.suhu), F(bad ? 'bold' : '', 14), bad ? '#b3261e' : '#202124');
+          if (c.status === 'OFF') box(cx, y, wC, rh, '#c9ced6', 'OFF', F('bold', 13), '#3b424c');
+          else if (c.status === 'DEFROST') box(cx, y, wC, rh, '#f5d547', (c.suhu == null ? '' : fmt(c.suhu) + ' ') + 'DEF', F('bold', 12), '#4a3b00');
+          else box(cx, y, wC, rh, bad ? '#fbe3e0' : null, fmt(c.suhu), F(bad ? 'bold' : '', 14), bad ? '#b3261e' : '#202124');
         } else if (r.done) box(cx, y, wC, rh, '#fff4e0', 'Tidak Isi', F('italic', 11), '#b06000');
         else box(cx, y, wC, rh, null, '');
         cx += wC;
@@ -137,7 +139,7 @@
     const nlog = rows.reduce((t, r) => t + r.cs.filter(Boolean).length, 0);
     x.fillText('Kepatuhan patroli ' + (exp ? Math.round(fill / exp * 100) + '% (' + fill + '/' + exp + ')' : '- (jam patroli belum mulai)') + '   ·   Catatan ' + nlog + '   ·   Tidak Isi ' + (exp - fill) + '   ·   Suhu tinggi ' + hi, 14, y);
     x.font = F('', 11); x.fillStyle = '#5f6368';
-    x.fillText('Jam 00:00 s/d 08:00 = tanggal ' + dmy(nextIso(o.tgl)) + '. Merah = di atas batas suhu mesin. Tidak Isi = jam patroli lewat tanpa catatan. Dibuat ' + (o.dibuat || ''), 14, y + 20);
+    x.fillText('Jam 00:00 s/d 08:00 = tanggal ' + dmy(nextIso(o.tgl)) + '. Merah = di atas batas suhu, kuning = defrost, abu-abu = mesin off / jam di luar jadwal. Tidak Isi = jam cek rutin lewat tanpa catatan. Dibuat ' + (o.dibuat || ''), 14, y + 20);
     return cv;
   }
   root.JagaWA = { waReport, shortName, drawReport };
