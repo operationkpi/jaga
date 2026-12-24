@@ -336,7 +336,7 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
   <div><div class="panel"><h2>Ringkasan hari ini</h2><div class="stats" id="tstats" style="margin-top:10px;flex-wrap:wrap"></div>
     <p class="sub" style="font-size:12px">Abu-abu = Off, kuning = Defrost, ungu = Perbaikan (PRB). Kotak kosong = belum dicatat / pressure tidak diukur.</p></div></div>
   </div>
-  <div class="panel" style="margin-top:14px"><div class="ph"><h2 id="ttitle">Catatan teknisi</h2></div><div style="overflow-x:auto"><table class="g" id="tgrid"></table></div></div>
+  <div class="panel" style="margin-top:14px"><div class="ph"><h2 id="ttitle">Catatan teknisi</h2><div class="btns" style="margin:0"><button type="button" class="btn sm" id="twaimg">Kirim gambar ke WhatsApp</button><button type="button" class="btn ghost sm" id="twatxt">Kirim teks</button></div></div><div id="twout"></div><div style="overflow-x:auto"><table class="g" id="tgrid"></table></div></div>
 </section>
 
 <section class="view" id="v-laporan">
@@ -568,6 +568,44 @@ function renderTek(){
   const sb=$("tstats");sb.replaceChildren();sb.append(stat("☀",np+"/"+ms.length,"Dicek pagi"),stat("☾",ns+"/"+ms.length,"Dicek sore"),stat("■",String(cnt.OFF),"Off"),stat("❄",String(cnt.DEFROST),"Defrost"),stat("✚",String(cnt.PERBAIKAN),"Perbaikan"));
 }
 
+function tekModel(){const r=S.tek,ms=S.mesin.filter(m=>m.cabang===S.tcab),tp=new Set(),ts=new Set();
+  const rows=ms.map(m=>{const pk=se=>r.rows.filter(x=>x.kode===m.kode&&x.sesi===se).pop(),p=pk("Pagi"),s=pk("Sore");if(p)tp.add(p.teknisi);if(s)ts.add(s.teknisi);
+    return {m,p,s,ket:[p&&p.ket?"Pagi: "+p.ket:"",s&&s.ket?"Sore: "+s.ket:""].filter(Boolean).join("; ")};});
+  return {rows,tp:[...tp],ts:[...ts],judul:"Catatan Teknisi "+S.tcab,tgl:HR[dow(r.tgl)]+", "+niceIso(r.tgl)};}
+function tekText(){const o=tekModel(),L=["*"+o.judul+"* · "+o.tgl];
+  const f=x=>{if(!x)return "-";const k=tekCell(x)[0]||"-";return k+(x.high||x.low?" (H "+(x.high||"-")+" / L "+(x.low||"-")+")":"");};
+  o.rows.forEach(r=>L.push("- "+r.m.nama+": Pagi "+f(r.p)+" · Sore "+f(r.s)+(r.ket?" · "+r.ket:"")));
+  L.push("Teknisi pagi: "+(o.tp.join(", ")||"-")+" · sore: "+(o.ts.join(", ")||"-"),"Keterangan: DEF = defrost, PRB = perbaikan, H/L = pressure High/Low (psi)","Detail: "+location.origin+location.pathname+"#teknisi");return L.join("\n");}
+function drawTek(){const o=tekModel(),W=[150,70,70,110,70,70,110,300],tw=W.reduce((a,b)=>a+b,0)+24,rh=34,H=110+rh*2+rh*(o.rows.length+1)+50,sc=2;
+  const cv=document.createElement("canvas");cv.width=tw*sc;cv.height=H*sc;const x=cv.getContext("2d");x.scale(sc,sc);x.fillStyle="#fff";x.fillRect(0,0,tw,H);
+  const F=(w,z)=>(w||"")+" "+z+"px Manrope,Arial,sans-serif";
+  const box=(cx,y,w,h,bg,t,f,c,al)=>{if(bg){x.fillStyle=bg;x.fillRect(cx,y,w,h);}x.strokeStyle="#9aa0a6";x.lineWidth=1;x.strokeRect(cx+.5,y+.5,w,h);
+    if(t){x.fillStyle=c||"#202124";x.font=f||F("",13);x.textAlign=al||"center";x.textBaseline="middle";let s=String(t);while(x.measureText(s).width>w-10&&s.length>3)s=s.slice(0,-2)+"…";x.fillText(s,al==="left"?cx+6:cx+w/2,y+h/2);}};
+  x.fillStyle="#2c7a91";x.fillRect(12,12,tw-24,44);x.fillStyle="#fff";x.font=F("bold",20);x.textAlign="left";x.textBaseline="middle";x.fillText(o.judul.toUpperCase(),24,34);
+  x.fillStyle="#202124";x.font=F("bold",15);x.fillText("Hari & Tanggal: "+o.tgl,14,80);
+  let y=100,cx=12;const P="#fff4dc",Sr="#e8efff";
+  box(cx,y,W[0],rh*2,"#5f6368","Daftar Mesin Unit",F("bold",13),"#fff");cx+=W[0];
+  box(cx,y,W[1]+W[2]+W[3],rh,"#b7791f","Pagi",F("bold",13),"#fff");box(cx+W[1]+W[2]+W[3],y,W[4]+W[5]+W[6],rh,"#3b5bab","Sore",F("bold",13),"#fff");
+  ["High","Low","Suhu °C","High","Low","Suhu °C"].forEach((t,i)=>{box(cx,y+rh,W[i+1],rh,i<3?"#d69e2e":"#5a7bd0",t,F("bold",12),"#fff");cx+=W[i+1];});
+  box(cx,y,W[7],rh*2,"#5f6368","Keterangan",F("bold",13),"#fff");y+=rh*2;
+  const col={off:["#c9ced6","#3b424c"],def:["#f5d547","#4a3b00"],prb:["#f1dcf5","#7b2d8e"]};
+  o.rows.forEach(r=>{cx=12;box(cx,y,W[0],rh,null,r.m.nama,F("bold",13),null,"left");cx+=W[0];
+    [r.p,r.s].forEach((v,j)=>{const b=j?Sr:P;box(cx,y,W[1],rh,b,v?v.high:"");cx+=W[1];box(cx,y,W[2],rh,b,v?v.low:"");cx+=W[2];
+      const k=tekCell(v),cc=col[k[1]];box(cx,y,W[3],rh,cc?cc[0]:b,k[0],F("bold",13),cc?cc[1]:null);cx+=W[3];});
+    box(cx,y,W[7],rh,null,r.ket,F("",11),null,"left");y+=rh;});
+  cx=12;box(cx,y,W[0],rh,"#f1f3f4","Control :",F("bold",13),null,"left");cx+=W[0];
+  box(cx,y,W[1]+W[2]+W[3],rh,P,"Pagi: "+(o.tp.join(", ")||"-"),F("",12),null,"left");cx+=W[1]+W[2]+W[3];
+  box(cx,y,W[4]+W[5]+W[6],rh,Sr,"Sore: "+(o.ts.join(", ")||"-"),F("",12),null,"left");cx+=W[4]+W[5]+W[6];box(cx,y,W[7],rh,null,"");y+=rh;
+  x.fillStyle="#66707c";x.font=F("",12);x.textAlign="left";x.fillText("Kuning muda = Pagi, biru muda = Sore. OFF abu-abu, DEF kuning = defrost, PRB ungu = perbaikan. Pressure dalam psi. Jaga.in",14,y+22);
+  return cv;}
+async function sendTekImg(){if(!S.tek)return;const btn=$("twaimg");btn.disabled=true;
+  try{const cv=drawTek(),blob=await new Promise(r=>cv.toBlob(r,"image/png"));
+    const name="Catatan_Teknisi_"+S.tcab.replace(/\s+/g,"_")+"_"+S.tek.tgl+".png",file=new File([blob],name,{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:"Catatan Teknisi "+S.tcab+" · "+niceIso(S.tek.tgl)});}catch(e){if(e&&e.name!=="AbortError")throw e;}}
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      $("twout").replaceChildren(el("div","msg ok","Gambar sudah diunduh ("+name+"). Lampirkan di grup WhatsApp."));}
+  }catch(e){$("twout").replaceChildren(el("div","msg bad","Gagal membuat gambar. "+errText(e)));}finally{btn.disabled=false;}}
+
 /* ---------- routing ---------- */
 function route(){
   let v=location.hash.slice(1);if(!VIEWS.includes(v))v="scan";
@@ -796,7 +834,7 @@ function alertBox(t){$("gate").hidden=false;$("gate").textContent=t;}
 /* ---------- wire ---------- */
 readTokFromUrl();
 $("scanbtn").addEventListener("click",()=>{S.camMode="sec";startCam();});$("tscan").addEventListener("click",()=>{S.camMode="tek";startCam();});
-$("tf").addEventListener("submit",saveTek);$("tcancel").addEventListener("click",tClose);$("tday").addEventListener("change",()=>{S.tday=$("tday").value;loadTek();});
+$("tf").addEventListener("submit",saveTek);$("twaimg").addEventListener("click",sendTekImg);$("twatxt").addEventListener("click",()=>{if(S.tek)window.open("https://wa.me/?text="+encodeURIComponent(tekText()),"_blank","noopener");});$("tcancel").addEventListener("click",tClose);$("tday").addEventListener("change",()=>{S.tday=$("tday").value;loadTek();});
 $("tsign").addEventListener("click",()=>{const b=$("tsign"),n=b.dataset.s==="-"?"+":"-";b.dataset.s=n;b.textContent=n==="-"?"−":"+";});
 document.querySelectorAll("#tsesi button").forEach(b=>b.addEventListener("click",()=>segSet("tsesi",b.dataset.v)));document.querySelectorAll("#tstat button").forEach(b=>b.addEventListener("click",()=>tStat(b.dataset.v)));$("camclose").addEventListener("click",stopCam);
 $("sign").addEventListener("click",()=>setSign($("sign").dataset.s==="-"?"+":"-"));
