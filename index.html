@@ -40,6 +40,7 @@ nav.pills a:hover{color:var(--ink)}
 .side svg{width:18px;height:18px}
 @media(max-width:820px){.shell{grid-template-columns:minmax(0,1fr)}.side{display:none}}
 .view{display:none}.view.on{display:block}
+.chbig{display:block;width:100%;text-align:left;font:inherit;font-weight:800;font-size:18px;color:#111418;border:0;border-radius:18px;padding:16px 18px;margin-top:10px;cursor:pointer}.chbig small{display:block;font-weight:600;font-size:12px;opacity:.8;margin-top:2px}
 .duty{background:var(--dark);color:#fff;border-radius:22px;padding:16px 18px;margin-bottom:14px}
 .duty .dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.duty .dh b{font-size:17px}.duty .dh small{color:#9ba4ae;font-size:12px}
 .duty .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;margin-top:6px}
@@ -265,6 +266,13 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
   <div class="fwrap">
   <div>
     <div class="duty" id="duty" hidden></div>
+    <div class="panel" id="choose" hidden style="margin-bottom:14px">
+      <div class="sub" style="margin:0">Mesin yang di-scan</div><div style="font-weight:800;font-size:20px" id="chnm"></div><div class="sub" id="chps" style="margin:0 0 10px"></div>
+      <h2>Anda mencatat sebagai?</h2>
+      <button type="button" class="chbig" id="chsec" style="background:#f5e04a">Scan · Security<small>Patroli per jam: suhu display + status mesin</small></button>
+      <button type="button" class="chbig" id="chtek" style="background:#7cc8f0">Teknisi<small>Pagi / Sore: suhu + pressure High / Low</small></button>
+      <p class="sub" style="font-size:12px;margin:10px 0 0">Setelah memilih, form mesin ini langsung terbuka.</p>
+    </div>
     <div class="scanhero" id="hero">
       <img src="logo.svg" alt="" width="64" height="64">
       <h2>Scan QR di mesin</h2>
@@ -516,7 +524,7 @@ function segGet(id){const b=document.querySelector("#"+id+" button[aria-pressed=
 function tshow(kind,parts){const o=$("tout");o.replaceChildren();const d=el("div","msg "+kind);parts.forEach(p=>d.append(typeof p==="string"?document.createTextNode(p):p));o.append(d);}
 function tStat(v){segSet("tstat",v);$("tsuhubox").hidden=v==="Off";}
 async function openTek(t){
-  $("tout").replaceChildren();sync("Membaca QR...");
+  chooseClose();$("tout").replaceChildren();sync("Membaca QR...");
   try{const r=await call("resolve",t);S.tcur=r.mesin;S.ttok=t;
     $("thero").hidden=true;$("tform").hidden=false;$("tic").textContent=short(r.mesin.nama);$("tnm").textContent=r.mesin.nama;
     $("tps").textContent=r.mesin.cabang+" · "+(r.mesin.jenis||"Mesin")+" · catatan teknisi";
@@ -629,7 +637,7 @@ async function loadAll(){
     S.lcab=S.lcab||myCab();S.scab=S.scab||"Semua";S.qcab=S.qcab||"Semua";if(!S.lday){S.lday=S.now.tgl;$("lday").value=S.lday;}
     sync("Tersinkron "+new Date().toTimeString().slice(0,5));
     busy=false;
-    if(S.tok)await openTok(S.tok);
+    if(S.tok)await chooseTok(S.tok);
     route();
   }catch(e){$("gate").hidden=false;$("gate").textContent=errText(e);sync("Belum tersambung");}
   finally{busy=false;}
@@ -641,8 +649,21 @@ function readTokFromUrl(){
   if(t){S.tok=t;try{sessionStorage.setItem("jagaTok",t);}catch(e){}history.replaceState(null,"",location.pathname+"#scan");}
   else{try{S.tok=sessionStorage.getItem("jagaTok")||"";}catch(e){}}
 }
+// Scan dari kamera HP: pilih Security atau Teknisi, lalu form mesin itu langsung terbuka (tanpa scan ulang, Rifajar 24/12).
+async function chooseTok(t){
+  S.chTok=t;try{sessionStorage.removeItem("jagaTok");}catch(e){}S.tok="";
+  if(location.hash!=="#scan")location.hash="#scan";
+  try{const r=await call("resolve",t);$("chnm").textContent=r.mesin.nama+" · "+r.mesin.cabang;$("chps").textContent=(r.mesin.jenis||"Mesin")+" · jam "+r.now.jam;
+    $("choose").hidden=false;$("hero").hidden=true;$("form").hidden=true;}
+  catch(e){show("bad",["QR tidak bisa dibaca. "+errText(e)]);}
+}
+function chooseClose(){$("choose").hidden=true;if($("form").hidden)$("hero").hidden=false;}
+async function chooseGo(mode){
+  const t=S.chTok;chooseClose();
+  if(mode==="tek"){location.hash="#teknisi";openTek(t);}else{S.tok=t;openTok(t);}
+}
 async function openTok(t){
-  $("out").replaceChildren();sync("Membaca QR...");
+  chooseClose();$("out").replaceChildren();sync("Membaca QR...");
   try{const r=await call("resolve",t);S.cur=r.mesin;S.now=r.now;
     $("hero").hidden=true;$("form").hidden=false;
     $("fic").textContent=short(r.mesin.nama);$("fnm").textContent=r.mesin.nama;
@@ -711,8 +732,8 @@ function found(text){stopCam();let t=text.trim();try{const u=new URL(t);t=u.sear
   if(S.camMode==="tek"){if(location.hash!=="#teknisi")location.hash="#teknisi";openTek(t);return;}
   S.tok=t;try{sessionStorage.setItem("jagaTok",t);}catch(e){}if(location.hash!=="#scan")location.hash="#scan";openTok(t);}
 async function startCam(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){show("bad",["Kamera tidak tersedia di browser ini. Pakai aplikasi kamera HP untuk scan QR."]);return;}
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});}catch(e){show("bad",["Izin kamera ditolak. Izinkan kamera untuk situs ini, atau pakai aplikasi kamera HP."]);return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){show("bad",["Kamera tidak tersedia di browser ini. Pakai aplikasi kamera HP untuk scan QR."]);return false;}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});}catch(e){show("bad",["Izin kamera ditolak. Izinkan kamera untuk situs ini, atau pakai aplikasi kamera HP."]);return false;}
   const v=$("vid");v.srcObject=stream;await v.play();$("cam").classList.add("on");
   const det=("BarcodeDetector" in window)?new BarcodeDetector({formats:["qr_code"]}):null;
   const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
@@ -834,7 +855,7 @@ function alertBox(t){$("gate").hidden=false;$("gate").textContent=t;}
 /* ---------- wire ---------- */
 readTokFromUrl();
 $("scanbtn").addEventListener("click",()=>{S.camMode="sec";startCam();});$("tscan").addEventListener("click",()=>{S.camMode="tek";startCam();});
-$("tf").addEventListener("submit",saveTek);$("twaimg").addEventListener("click",sendTekImg);$("twatxt").addEventListener("click",()=>{if(S.tek)window.open("https://wa.me/?text="+encodeURIComponent(tekText()),"_blank","noopener");});$("tcancel").addEventListener("click",tClose);$("tday").addEventListener("change",()=>{S.tday=$("tday").value;loadTek();});
+$("tf").addEventListener("submit",saveTek);$("chsec").addEventListener("click",()=>chooseGo("sec"));$("chtek").addEventListener("click",()=>chooseGo("tek"));$("twaimg").addEventListener("click",sendTekImg);$("twatxt").addEventListener("click",()=>{if(S.tek)window.open("https://wa.me/?text="+encodeURIComponent(tekText()),"_blank","noopener");});$("tcancel").addEventListener("click",tClose);$("tday").addEventListener("change",()=>{S.tday=$("tday").value;loadTek();});
 $("tsign").addEventListener("click",()=>{const b=$("tsign"),n=b.dataset.s==="-"?"+":"-";b.dataset.s=n;b.textContent=n==="-"?"−":"+";});
 document.querySelectorAll("#tsesi button").forEach(b=>b.addEventListener("click",()=>segSet("tsesi",b.dataset.v)));document.querySelectorAll("#tstat button").forEach(b=>b.addEventListener("click",()=>tStat(b.dataset.v)));$("camclose").addEventListener("click",stopCam);
 $("sign").addEventListener("click",()=>setSign($("sign").dataset.s==="-"?"+":"-"));
