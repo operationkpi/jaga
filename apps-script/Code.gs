@@ -547,13 +547,14 @@ function getTek(tgl, cabang, u) {
   tgl = txt_(tgl, 10); isoToDate_(tgl);
   return { tgl: tgl, rows: tekRows_(tgl, txt_(cabang, 40)), today: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') };
 }
-function tekCell_(x) {
-  if (!x) return ['', '#ffffff', '#202124'];
+const TEK_PAGI = '#fff4dc', TEK_SORE = '#e8efff';   // warna pudar kolom Pagi / Sore
+function tekCell_(x, base) {
+  if (!x) return ['', base, '#202124'];
   const v = x.suhu == null ? '' : fmt1_(x.suhu);
   if (x.status === 'OFF') return [v ? v + ' OFF' : 'OFF', '#c9ced6', '#3b424c'];
   if (x.status === 'DEFROST') return [v + ' DEF', '#f5d547', '#4a3b00'];
-  if (x.status === 'PERBAIKAN') return [v + ' PRB', '#e3effa', '#1a4fa0'];
-  return [v, '#ffffff', '#202124'];
+  if (x.status === 'PERBAIKAN') return [v + ' PRB', '#f1dcf5', '#7b2d8e'];
+  return [v, base, '#202124'];
 }
 // Tulis ulang satu blok tanggal di tab "Log Teknisi" (format form kertas).
 function renderTek_(cabang, tgl) {
@@ -584,20 +585,21 @@ function renderTek_(cabang, tgl) {
   const row = (v, b, c, w) => { vals.push(v); bg.push(b); fc.push(c); fw.push(w); };
   row(['CATATAN TEKNISI · ' + key].concat(Array(W - 1).fill('')), fill('#2c7a91'), fill('#ffffff'), fill('bold'));
   row(['Hari & Tanggal', hari + ', ' + dTxt].concat(Array(W - 2).fill('')), fill('#fff8e1'), fill('#202124'), fill('bold'));
-  row(['Daftar Mesin Unit', 'Pagi', '', '', 'Sore', '', '', 'Keterangan'], fill('#5f6368'), fill('#ffffff'), fill('bold'));
-  row(['', 'High', 'Low', 'Suhu °C', 'High', 'Low', 'Suhu °C', ''], fill('#80868b'), fill('#ffffff'), fill('bold'));
+  const hc = (a, p, s) => [a, p, p, p, s, s, s, a];
+  row(['Daftar Mesin Unit', 'Pagi', '', '', 'Sore', '', '', 'Keterangan'], hc('#5f6368', '#b7791f', '#3b5bab'), fill('#ffffff'), fill('bold'));
+  row(['', 'High', 'Low', 'Suhu °C', 'High', 'Low', 'Suhu °C', ''], hc('#80868b', '#d69e2e', '#5a7bd0'), fill('#ffffff'), fill('bold'));
   const tp = [], ts = [];
   ms.forEach(m => {
-    const p = pick(m.kode, 'Pagi'), s = pick(m.kode, 'Sore'), cp = tekCell_(p), cs = tekCell_(s);
+    const p = pick(m.kode, 'Pagi'), s = pick(m.kode, 'Sore'), cp = tekCell_(p, TEK_PAGI), cs = tekCell_(s, TEK_SORE);
     const ket = [p && p.ket ? 'Pagi: ' + p.ket : '', s && s.ket ? 'Sore: ' + s.ket : ''].filter(String).join('; ');
     if (p && p.teknisi && tp.indexOf(p.teknisi) < 0) tp.push(p.teknisi);
     if (s && s.teknisi && ts.indexOf(s.teknisi) < 0) ts.push(s.teknisi);
     row([m.nama, p ? p.high : '', p ? p.low : '', cp[0], s ? s.high : '', s ? s.low : '', cs[0], ket],
-      ['#ffffff', '#ffffff', '#ffffff', cp[1], '#ffffff', '#ffffff', cs[1], '#ffffff'],
+      ['#ffffff', TEK_PAGI, TEK_PAGI, cp[1], TEK_SORE, TEK_SORE, cs[1], '#ffffff'],
       ['#202124', '#202124', '#202124', cp[2], '#202124', '#202124', cs[2], '#202124'],
       ['bold', 'normal', 'normal', 'bold', 'normal', 'normal', 'bold', 'normal']);
   });
-  row(['Control :', 'Pagi: ' + (tp.join(', ') || '-'), '', '', 'Sore: ' + (ts.join(', ') || '-'), '', '', ''], fill('#f1f3f4'), fill('#202124'), fill('bold').map((x, i) => i ? 'normal' : x));
+  row(['Control :', 'Pagi: ' + (tp.join(', ') || '-'), '', '', 'Sore: ' + (ts.join(', ') || '-'), '', '', ''], ['#f1f3f4', TEK_PAGI, TEK_PAGI, TEK_PAGI, TEK_SORE, TEK_SORE, TEK_SORE, TEK_SORE], fill('#202124'), fill('bold').map((x, i) => i ? 'normal' : x));
   while (vals.length < TEK_BLOCK) row(fill(''), fill('#ffffff'), fill('#202124'), fill('normal'));
   if (sh.getMaxRows() < r0 + TEK_BLOCK) sh.insertRowsAfter(sh.getMaxRows(), r0 + TEK_BLOCK - sh.getMaxRows() + 50);
   const rg = sh.getRange(r0, 1, TEK_BLOCK, W);

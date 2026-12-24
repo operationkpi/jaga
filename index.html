@@ -205,7 +205,7 @@ table.g th.h{position:sticky;left:0;background:var(--card);text-align:left;font-
 table.g thead th.h{background:var(--dark);color:#fff;z-index:2}
 table.g td.e{color:var(--mut)}table.g td.miss{background:color-mix(in srgb,var(--warnb) 70%,transparent);color:var(--warn);font-weight:700}
 table.g td.bad{background:var(--badb);color:var(--bad);font-weight:800}
-table.g td.prb{background:#e3effa;color:#1a4fa0;font-weight:800}table.g td.def{background:#f5d547;color:#4a3b00;font-weight:800}table.g td.off{background:#c9ced6;color:#3b424c;font-weight:800}
+table.g td.tp{background:light-dark(#fff4dc,#2e2717)}table.g td.ts{background:light-dark(#e8efff,#1a2235)}table.g th.tp{background:#b7791f!important}table.g th.ts{background:#3b5bab!important}table.g td.prb{background:#f1dcf5;color:#7b2d8e;font-weight:800}table.g td.def{background:#f5d547;color:#4a3b00;font-weight:800}table.g td.off{background:#c9ced6;color:#3b424c;font-weight:800}
 .prog .def{background:#f5d547;color:#4a3b00}.prog .off{background:#c9ced6;color:#3b424c}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.seg button{font:inherit;font-weight:800;font-size:14px;padding:11px 4px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--pill);color:var(--pillink);border-color:var(--pill)}.seg button[data-k=Defrost][aria-pressed=true]{background:#f5d547;color:#4a3b00;border-color:#e0b800}
@@ -334,7 +334,7 @@ table.g td small{display:block;font-size:10px;color:var(--mut);font-weight:600}
     <div id="tout" role="status" style="margin-top:12px"></div>
   </div>
   <div><div class="panel"><h2>Ringkasan hari ini</h2><div class="stats" id="tstats" style="margin-top:10px;flex-wrap:wrap"></div>
-    <p class="sub" style="font-size:12px">Abu-abu = Off, kuning = Defrost, biru = Perbaikan (PRB). Kotak kosong = belum dicatat / pressure tidak diukur.</p></div></div>
+    <p class="sub" style="font-size:12px">Abu-abu = Off, kuning = Defrost, ungu = Perbaikan (PRB). Kotak kosong = belum dicatat / pressure tidak diukur.</p></div></div>
   </div>
   <div class="panel" style="margin-top:14px"><div class="ph"><h2 id="ttitle">Catatan teknisi</h2></div><div style="overflow-x:auto"><table class="g" id="tgrid"></table></div></div>
 </section>
@@ -555,15 +555,15 @@ function renderTek(){
   $("ttitle").textContent="Catatan teknisi · "+S.tcab+" · "+HR[dow(r.tgl)]+", "+niceIso(r.tgl);
   const th=el("thead"),h1=el("tr"),h2=el("tr");
   const c=(tag,cls,txt,rs,cs)=>{const e=el(tag,cls,txt);if(rs)e.rowSpan=rs;if(cs)e.colSpan=cs;return e;};
-  h1.append(c("th","h","Mesin",2),c("th",null,"Pagi",0,3),c("th",null,"Sore",0,3),c("th",null,"Keterangan",2));
-  ["High","Low","Suhu °C","High","Low","Suhu °C"].forEach(x=>h2.append(el("th",null,x)));th.append(h1,h2);
+  h1.append(c("th","h","Mesin",2),c("th","tp","Pagi",0,3),c("th","ts","Sore",0,3),c("th",null,"Keterangan",2));
+  ["High","Low","Suhu °C","High","Low","Suhu °C"].forEach((x,i)=>h2.append(el("th",i<3?"tp":"ts",x)));th.append(h1,h2);
   const tb=el("tbody");let np=0,ns=0;const cnt={OFF:0,DEFROST:0,PERBAIKAN:0},tp=new Set(),ts=new Set();
   ms.forEach(m=>{const pk=se=>r.rows.filter(x=>x.kode===m.kode&&x.sesi===se).pop(),p=pk("Pagi"),s=pk("Sore");if(p){np++;tp.add(p.teknisi);}if(s){ns++;ts.add(s.teknisi);}
     [p,s].forEach(x=>{if(x&&cnt[x.status]!=null)cnt[x.status]++;});
     const tr=el("tr");tr.append(el("th","h",m.nama));
-    [p,s].forEach(x=>{tr.append(el("td",null,x?x.high:""),el("td",null,x?x.low:""));const k=tekCell(x),td=el("td",k[1],k[0]);if(!x)td.className="e";if(x){td.style.fontWeight="800";td.title=x.teknisi+", "+x.waktu;}tr.append(td);});
+    [p,s].forEach((x,j)=>{const z=j?"ts":"tp";tr.append(el("td",z,x?x.high:""),el("td",z,x?x.low:""));const k=tekCell(x),td=el("td",k[1]||z,k[0]);if(x){td.style.fontWeight="800";td.title=x.teknisi+", "+x.waktu;}tr.append(td);});
     const ket=[p&&p.ket?"Pagi: "+p.ket:"",s&&s.ket?"Sore: "+s.ket:""].filter(Boolean).join("; ");const kt=el("td",null,ket);kt.style.textAlign="left";kt.style.whiteSpace="normal";tr.append(kt);tb.append(tr);});
-  const cr=el("tr");cr.append(el("th","h","Control :"),c("td",null,"Pagi: "+([...tp].join(", ")||"-"),0,3),c("td",null,"Sore: "+([...ts].join(", ")||"-"),0,3),el("td"));tb.append(cr);
+  const cr=el("tr");cr.append(el("th","h","Control :"),c("td","tp","Pagi: "+([...tp].join(", ")||"-"),0,3),c("td","ts","Sore: "+([...ts].join(", ")||"-"),0,3),el("td"));tb.append(cr);
   t.append(th,tb);
   const sb=$("tstats");sb.replaceChildren();sb.append(stat("☀",np+"/"+ms.length,"Dicek pagi"),stat("☾",ns+"/"+ms.length,"Dicek sore"),stat("■",String(cnt.OFF),"Off"),stat("❄",String(cnt.DEFROST),"Defrost"),stat("✚",String(cnt.PERBAIKAN),"Perbaikan"));
 }
